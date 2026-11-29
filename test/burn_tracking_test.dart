@@ -53,7 +53,7 @@ void main() {
   testWidgets('Food adds the workout burn to the day budget', (t) async {
     await _seedFinishedWorkoutToday();
     await pumpPage(t, FoodTab());
-    expect(find.text('2300'), findsOneWidget);
+    expect(find.text('2,300'), findsOneWidget);
     expect(find.text('kcal left'), findsOneWidget);
     expect(find.text('+300'), findsOneWidget);
   });

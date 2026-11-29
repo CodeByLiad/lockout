@@ -29,8 +29,12 @@ class PvExerciseCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const t = LockoutColors.light;
-    final tile = [t.tileBlue, t.tileLilac, t.tileYellow, t.tilePeach][
-        toneIndex.abs() % 4];
+    final tile = [
+      t.tileBlue,
+      t.tileLilac,
+      t.tileYellow,
+      t.tilePeach,
+    ][toneIndex.abs() % 4];
     final media = ExerciseMedia.forName(exerciseName);
 
     final Widget art = media.hasDrawing
@@ -39,20 +43,19 @@ class PvExerciseCover extends StatelessWidget {
             child: Image.asset(
               media.startAsset!,
               fit: BoxFit.contain,
-              color: tile,
-              colorBlendMode: BlendMode.multiply,
+
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           )
         : Center(
             child: PvMuscleMap(
-                colors: LockoutColors.light,
-                primary: media.primary,
-                secondary: media.secondary,
-                view: media.showsBack ? MuscleView.back : MuscleView.front,
-                width: size * .45,
-                semanticLabel: '',
-              ),
+              colors: LockoutColors.light,
+              primary: media.primary,
+              secondary: media.secondary,
+              view: media.showsBack ? MuscleView.back : MuscleView.front,
+              width: size * .45,
+              semanticLabel: '',
+            ),
           );
 
     return ExcludeSemantics(

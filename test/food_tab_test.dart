@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -250,7 +251,10 @@ void main() {
           MaterialApp(theme: lockoutTestTheme(), home: FoodTab()),
         );
         await settle(t);
-        expect(find.text('$calories'), findsOneWidget);
+        expect(
+          find.text(NumberFormat.decimalPattern('en').format(calories)),
+          findsOneWidget,
+        );
         expect(
           find.textContaining(calories > 2200 ? 'over' : 'left'),
           findsWidgets,

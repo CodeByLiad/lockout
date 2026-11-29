@@ -111,7 +111,11 @@ def shrink(path):
             bg = Image.new('RGBA', im.size, (255, 255, 255, 255))
             bg.alpha_composite(im)
             im = bg
-        small = im.convert('L').quantize(16)
+        grey = im.convert('L')
+    # Black ink on transparent: the app shows the art over pastel tiles and
+    # highlights, so a white background would show as a pale rectangle.
+    small = Image.new('LA', grey.size, 0)
+    small.putalpha(grey.point(lambda v: 255 - v))
     small.save(path, optimize=True)
 
 

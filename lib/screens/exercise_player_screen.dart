@@ -11,32 +11,30 @@ import 'exercise_video_screen.dart' show pinnedVideoUri, searchVideoUri;
 
 /// Display name for a muscle region, sentence case.
 String muscleRegionLabel(MuscleRegion r) => switch (r) {
-      MuscleRegion.chest => 'Chest',
-      MuscleRegion.frontDeltoids => 'Front delts',
-      MuscleRegion.backDeltoids => 'Rear delts',
-      MuscleRegion.upperBack => 'Upper back',
-      MuscleRegion.lowerBack => 'Lower back',
-      MuscleRegion.gluteal => 'Glutes',
-      MuscleRegion.hamstring => 'Hamstrings',
-      MuscleRegion.quadriceps => 'Quads',
-      _ => '${r.name[0].toUpperCase()}${r.name.substring(1)}',
-    };
+  MuscleRegion.chest => 'Chest',
+  MuscleRegion.frontDeltoids => 'Front delts',
+  MuscleRegion.backDeltoids => 'Rear delts',
+  MuscleRegion.upperBack => 'Upper back',
+  MuscleRegion.lowerBack => 'Lower back',
+  MuscleRegion.gluteal => 'Glutes',
+  MuscleRegion.hamstring => 'Hamstrings',
+  MuscleRegion.quadriceps => 'Quads',
+  _ => '${r.name[0].toUpperCase()}${r.name.substring(1)}',
+};
 
 /// "Chest, front delts" — first word capitalised, the rest lower case.
 String _regionList(Iterable<MuscleRegion> regions) {
   final names = regions.map(muscleRegionLabel).toList();
   if (names.isEmpty) return '';
-  return [
-    names.first,
-    ...names.skip(1).map((n) => n.toLowerCase()),
-  ].join(', ');
+  return [names.first, ...names.skip(1).map((n) => n.toLowerCase())].join(', ');
 }
 
 /// The URL the YouTube button opens: the pinned link when it is usable,
 /// otherwise the catalog search on the full YouTube site.
 Uri playerVideoUri(String exerciseName, {String videoUrl = ''}) {
   final pinned = videoUrl.trim().isEmpty ? null : pinnedVideoUri(videoUrl);
-  return pinned ?? searchVideoUri(exerciseName).replace(host: 'www.youtube.com');
+  return pinned ??
+      searchVideoUri(exerciseName).replace(host: 'www.youtube.com');
 }
 
 /// In-app exercise demo: Everkinetic start/end drawings looping, the worked
@@ -69,8 +67,9 @@ class ExercisePlayerScreen extends StatefulWidget {
 class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
   static const _frame = Duration(milliseconds: 1100);
 
-  late final ExerciseMediaInfo _media =
-      ExerciseMedia.forName(widget.exerciseName);
+  late final ExerciseMediaInfo _media = ExerciseMedia.forName(
+    widget.exerciseName,
+  );
   Timer? _timer;
   bool _playing = true;
   bool _showEnd = false;
@@ -110,24 +109,26 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     final uri = playerVideoUri(widget.exerciseName, videoUrl: widget.videoUrl);
     var opened = false;
     try {
-      opened = await (widget.externalLauncher?.call(uri) ??
-          launchUrl(uri, mode: LaunchMode.externalApplication));
+      opened =
+          await (widget.externalLauncher?.call(uri) ??
+              launchUrl(uri, mode: LaunchMode.externalApplication));
     } catch (_) {
       opened = false;
     }
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Couldn't open YouTube.")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Couldn't open YouTube.")));
     }
   }
 
   String get _caption {
     final lib = ExerciseLibrary.findByName(widget.exerciseName);
     if (lib == null) return '';
-    return [lib.muscleGroup, lib.equipment]
-        .where((s) => s.trim().isNotEmpty)
-        .join(' · ');
+    return [
+      lib.muscleGroup,
+      lib.equipment,
+    ].where((s) => s.trim().isNotEmpty).join(' · ');
   }
 
   String get _targets {
@@ -197,7 +198,8 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
             const SizedBox(height: 14),
             Text(
               [
-                if (_media.hasDrawing) 'Illustrations: Everkinetic, CC BY-SA 4.0',
+                if (_media.hasDrawing)
+                  'Illustrations: Everkinetic, CC BY-SA 4.0',
                 'Muscle map: react-body-highlighter, MIT',
               ].join(' · '),
               textAlign: TextAlign.center,
@@ -218,13 +220,12 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     final hasDrawing = _media.hasDrawing;
 
     Widget pose(String asset, Key key) => Image.asset(
-          asset,
-          key: key,
-          fit: BoxFit.contain,
-          color: tile.tileLilac,
-          colorBlendMode: BlendMode.multiply,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        );
+      asset,
+      key: key,
+      fit: BoxFit.contain,
+
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
 
     final Widget art;
     if (!hasDrawing) {
@@ -280,103 +281,105 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
         boxShadow: c.shadow,
       ),
       child: SizedBox(
-      height: 300,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: tile.tileLilac),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                // `left:50%; top:55%` of the 300dp card, a 260x200 ellipse
-                // with `radial-gradient(circle, ...)` sized to the farthest
-                // corner (164dp = .82 of the 200dp short side).
-                child: Align(
-                  alignment: const Alignment(0, 0.3),
-                  child: Container(
-                    width: 260,
-                    height: 200,
-                    decoration: ShapeDecoration(
-                      shape: const OvalBorder(),
-                      gradient: RadialGradient(
-                        radius: .82,
-                        colors: [
-                          tile.card.withValues(alpha: .9),
-                          tile.card.withValues(alpha: 0),
-                        ],
-                        stops: const [0, .7],
+        height: 300,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: tile.tileLilac),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  // `left:50%; top:55%` of the 300dp card, a 260x200 ellipse
+                  // with `radial-gradient(circle, ...)` sized to the farthest
+                  // corner (164dp = .82 of the 200dp short side).
+                  child: Align(
+                    alignment: const Alignment(0, 0.3),
+                    child: Container(
+                      width: 260,
+                      height: 200,
+                      decoration: ShapeDecoration(
+                        shape: const OvalBorder(),
+                        gradient: RadialGradient(
+                          radius: .82,
+                          colors: [
+                            tile.card.withValues(alpha: .9),
+                            tile.card.withValues(alpha: 0),
+                          ],
+                          stops: const [0, .7],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 30,
-                right: 30,
-                top: 18,
-                bottom: 70,
-                child: art,
-              ),
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            widget.exerciseName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleLarge?.copyWith(
-                              color: tile.ink,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        if (animated)
-                          Semantics(
-                            container: true,
-                            child: PvIconCircle(
-                            icon: _playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            semanticLabel: _playing ? 'Pause' : 'Play',
-                            size: 46,
-                            background: tile.ink,
-                            foreground: tile.card,
-                            onPressed: _togglePlay,
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (animated) ...[
-                      const SizedBox(height: 8),
+                Positioned(
+                  left: 30,
+                  right: 30,
+                  top: 18,
+                  bottom: 70,
+                  child: art,
+                ),
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Row(
                         children: [
-                          // Start bar stays filled; the end bar fills on
-                          // the end pose (Player.dc.html barA / barB).
-                          _bar(active: true, on: tile.primary),
-                          const SizedBox(width: 6),
-                          _bar(active: _showEnd, on: tile.primary),
-                          const SizedBox(width: 12),
-                          Text(
-                            _showEnd ? 'End pose' : 'Start pose',
-                            style: text.labelSmall?.copyWith(color: tile.muted),
+                          Expanded(
+                            child: Text(
+                              widget.exerciseName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleLarge?.copyWith(
+                                color: tile.ink,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
+                          if (animated)
+                            Semantics(
+                              container: true,
+                              child: PvIconCircle(
+                                icon: _playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                semanticLabel: _playing ? 'Pause' : 'Play',
+                                size: 46,
+                                background: tile.ink,
+                                foreground: tile.card,
+                                onPressed: _togglePlay,
+                              ),
+                            ),
                         ],
                       ),
+                      if (animated) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            // Start bar stays filled; the end bar fills on
+                            // the end pose (Player.dc.html barA / barB).
+                            _bar(active: true, on: tile.primary),
+                            const SizedBox(width: 6),
+                            _bar(active: _showEnd, on: tile.primary),
+                            const SizedBox(width: 12),
+                            Text(
+                              _showEnd ? 'End pose' : 'Start pose',
+                              style: text.labelSmall?.copyWith(
+                                color: tile.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -427,16 +430,15 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     );
   }
 
-  Widget _bar({required bool active, required Color on}) =>
-      Expanded(
-        child: Container(
-          height: 5,
-          decoration: BoxDecoration(
-            color: active ? on : on.withValues(alpha: .25),
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-      );
+  Widget _bar({required bool active, required Color on}) => Expanded(
+    child: Container(
+      height: 5,
+      decoration: BoxDecoration(
+        color: active ? on : on.withValues(alpha: .25),
+        borderRadius: BorderRadius.circular(3),
+      ),
+    ),
+  );
 
   String get _mapLabel {
     final view = _media.showsBack ? 'Back' : 'Front';
@@ -469,8 +471,10 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                   child: Container(
                     width: 10,
                     height: 10,
-                    decoration:
-                        BoxDecoration(color: dot, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: dot,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -510,8 +514,12 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                   legend('Main muscle', main, c.warm, FontWeight.w800),
                 if (also.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  legend('Also works', also,
-                      Color.lerp(c.warm, c.card, .55)!, FontWeight.w700),
+                  legend(
+                    'Also works',
+                    also,
+                    Color.lerp(c.warm, c.card, .55)!,
+                    FontWeight.w700,
+                  ),
                 ],
                 if (targets.isNotEmpty) ...[
                   const SizedBox(height: 10),

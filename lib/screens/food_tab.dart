@@ -15,6 +15,10 @@ import '../services/numeric_guard.dart';
 import '../services/burn_service.dart';
 import '../services/goal_service.dart';
 
+
+/// Thousands-grouped kcal, as the design shows ("1,758").
+final NumberFormat _kcal = NumberFormat.decimalPattern('en');
+
 class FoodTab extends StatefulWidget {
   final VoidCallback? onOpenSettings;
   // Non-const constructor: see "Why some constructors in this app are
@@ -321,7 +325,7 @@ class FoodTabState extends State<FoodTab> {
                             child: Column(
                               children: [
                                 Text(
-                                  '${remaining.abs()}',
+                                  _kcal.format(remaining.abs()),
                                   style: _fs(
                                     context,
                                     34,
@@ -351,12 +355,12 @@ class FoodTabState extends State<FoodTab> {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _GaugeStat(value: '$_targetKcal', label: 'Target'),
-                      _GaugeStat(value: '$_totalKcal', label: 'Eaten'),
+                      _GaugeStat(value: _kcal.format(_targetKcal), label: 'Target'),
+                      _GaugeStat(value: _kcal.format(_totalKcal), label: 'Eaten'),
                       if (showBurn)
                         _GaugeStat(
                           key: const ValueKey('food-burn'),
-                          value: '+${_burnedKcal.round()}',
+                          value: '+${_kcal.format(_burnedKcal.round())}',
                           label: 'Workout',
                           color: c.success,
                         ),

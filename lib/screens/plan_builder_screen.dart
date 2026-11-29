@@ -18,9 +18,8 @@ const _weekdayNames = {
   'FRI': 'Friday',
 };
 
-String _shortTag(String tag) => tag.length == 3
-    ? '${tag[0]}${tag.substring(1).toLowerCase()}'
-    : tag;
+String _shortTag(String tag) =>
+    tag.length == 3 ? '${tag[0]}${tag.substring(1).toLowerCase()}' : tag;
 
 /// One-screen plan builder: name, starting template, schedule, every day and
 /// its exercises. Nothing is written until "Save plan". Pops with the saved
@@ -82,9 +81,9 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
   }
 
   TextEditingController _dayCtrl(DraftDay day) => _dayCtrls.putIfAbsent(
-        day.tag,
-        () => TextEditingController(text: day.name),
-      );
+    day.tag,
+    () => TextEditingController(text: day.name),
+  );
 
   void _syncDayControllers() {
     for (final d in _draft.days) {
@@ -134,21 +133,21 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
   }
 
   Future<bool?> _confirmReplace(String name) => showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('Replace your days with $name?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Keep mine'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Replace'),
-            ),
-          ],
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Replace your days with $name?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Keep mine'),
         ),
-      );
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Replace'),
+        ),
+      ],
+    ),
+  );
 
   void _setMode(SchedulingMode mode) {
     if (mode == _draft.mode) return;
@@ -241,7 +240,10 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
     final n = _draft.days.length;
     // Artboard .lbl: 13px w700 muted.
     final lbl = text.labelMedium!.copyWith(
-        fontSize: 13, fontWeight: FontWeight.w700, color: c.muted);
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: c.muted,
+    );
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -268,7 +270,10 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                                       shape: BoxShape.circle,
                                       boxShadow: c.shadow,
                                     ),
-                                    child: const SizedBox(width: 44, height: 44),
+                                    child: const SizedBox(
+                                      width: 44,
+                                      height: 44,
+                                    ),
                                   ),
                                   PvIconCircle(
                                     icon: Icons.close_rounded,
@@ -353,8 +358,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                                   label: 'Weekdays',
                                   selected:
                                       _draft.mode == SchedulingMode.weekday,
-                                  onTap: () =>
-                                      _setMode(SchedulingMode.weekday),
+                                  onTap: () => _setMode(SchedulingMode.weekday),
                                 ),
                                 _OrderChip(
                                   label: 'Any order',
@@ -408,17 +412,19 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                                 child: Text(
                                   'Add a name and at least one day',
                                   style: text.bodySmall!.copyWith(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: c.muted),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.muted,
+                                  ),
                                 ),
                               ),
                             _SaveButton(
                               label: _saving
                                   ? 'Saving…'
                                   : 'Save plan · $n ${n == 1 ? 'day' : 'days'}',
-                              onPressed:
-                                  _draft.isValid && !_saving ? _save : null,
+                              onPressed: _draft.isValid && !_saving
+                                  ? _save
+                                  : null,
                             ),
                           ],
                         ),
@@ -502,9 +508,10 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                   Text(
                     '$count ${count == 1 ? 'exercise' : 'exercises'} · $sets sets',
                     style: text.bodySmall!.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: c.muted),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: c.muted,
+                    ),
                   ),
                 ],
               ),
@@ -535,8 +542,11 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                 _update(_draft.moveExercise(i, from, to)),
             children: [
               for (var j = 0; j < day.exercises.length; j++)
-                _exerciseRow(i, j,
-                    key: ValueKey('ex-${day.tag}-$j-${day.exercises[j].name}')),
+                _exerciseRow(
+                  i,
+                  j,
+                  key: ValueKey('ex-${day.tag}-$j-${day.exercises[j].name}'),
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -548,7 +558,6 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
       ),
     );
   }
-
 
   Widget _exerciseRow(int i, int j, {required Key key}) {
     final c = LockoutColors.of(context);
@@ -563,30 +572,43 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
             index: j,
             child: Semantics(
               label: 'Reorder ${e.name}',
-              child: Icon(Icons.drag_indicator_rounded,
-                  size: 18, color: c.muted.withValues(alpha: 0.6)),
+              child: Icon(
+                Icons.drag_indicator_rounded,
+                size: 18,
+                color: c.muted.withValues(alpha: 0.6),
+              ),
             ),
           ),
           const SizedBox(width: 4),
           PvExerciseCover(
-              exerciseName: e.name, size: 46, radius: 14, toneIndex: j),
+            exerciseName: e.name,
+            size: 46,
+            radius: 14,
+            toneIndex: j,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(e.name,
-                    style: text.titleSmall!.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: c.ink),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-                Text('${e.repsMin}–${e.repsMax} reps',
-                    style: text.bodySmall!.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: c.muted)),
+                Text(
+                  e.name,
+                  style: text.titleSmall!.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${e.repsMin}–${e.repsMax} reps',
+                  style: text.bodySmall!.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: c.muted,
+                  ),
+                ),
               ],
             ),
           ),
@@ -689,7 +711,8 @@ class _OrderChip extends StatelessWidget {
     final c = LockoutColors.of(context);
     final text = Theme.of(context).textTheme;
     final shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(selected ? 14 : 10));
+      borderRadius: BorderRadius.circular(selected ? 14 : 10),
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -698,7 +721,10 @@ class _OrderChip extends StatelessWidget {
         onTap: onTap,
         child: SizedBox(
           height: 48,
+          // widthFactor 1: hug the chip; a bare Center fills the Wrap's
+          // full width and stacks the two chips as full-width bars.
           child: Center(
+            widthFactor: 1,
             child: Material(
               color: selected ? c.primarySoft : c.card.withValues(alpha: 0),
               shape: shape,
@@ -802,31 +828,31 @@ class _SetStepper extends StatelessWidget {
     final c = LockoutColors.of(context);
     final text = Theme.of(context).textTheme;
     Widget btn(String glyph, String label, VoidCallback? onTap) => Semantics(
-          button: true,
-          enabled: onTap != null,
-          label: label,
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: SizedBox(
-              width: 30,
-              height: 34,
-              child: Center(
-                child: Text(
-                  glyph,
-                  style: text.titleMedium!.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: onTap == null
-                        ? c.primary.withValues(alpha: 0.35)
-                        : c.primary,
-                  ),
-                ),
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 30,
+          height: 34,
+          child: Center(
+            child: Text(
+              glyph,
+              style: text.titleMedium!.copyWith(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: onTap == null
+                    ? c.primary.withValues(alpha: 0.35)
+                    : c.primary,
               ),
             ),
           ),
-        );
+        ),
+      ),
+    );
     return SizedBox(
       height: 48,
       child: Center(
@@ -837,31 +863,37 @@ class _SetStepper extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                btn('−', 'Fewer sets',
-                    value > _min ? () => onChanged(value - 1) : null),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 26),
-                  child: Semantics(
-                    liveRegion: true,
-                    label: '$value sets',
-                    excludeSemantics: true,
-                    child: Text(
-                      '$value',
-                      textAlign: TextAlign.center,
-                      style: text.labelMedium!.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: c.ink,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              btn(
+                '−',
+                'Fewer sets',
+                value > _min ? () => onChanged(value - 1) : null,
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 26),
+                child: Semantics(
+                  liveRegion: true,
+                  label: '$value sets',
+                  excludeSemantics: true,
+                  child: Text(
+                    '$value',
+                    textAlign: TextAlign.center,
+                    style: text.labelMedium!.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: c.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
-                btn('+', 'More sets',
-                    value < _max ? () => onChanged(value + 1) : null),
-              ],
+              ),
+              btn(
+                '+',
+                'More sets',
+                value < _max ? () => onChanged(value + 1) : null,
+              ),
+            ],
           ),
         ),
       ),
@@ -945,11 +977,14 @@ class _DashedButton extends StatelessWidget {
             height: 48,
             width: double.infinity,
             child: Center(
-              child: Text(label,
-                  style: text.labelLarge!.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: c.primary)),
+              child: Text(
+                label,
+                style: text.labelLarge!.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: c.primary,
+                ),
+              ),
             ),
           ),
         ),
@@ -969,8 +1004,12 @@ class _DashPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(0.75), const Radius.circular(16)));
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75),
+          const Radius.circular(16),
+        ),
+      );
     for (final m in path.computeMetrics()) {
       var d = 0.0;
       while (d < m.length) {

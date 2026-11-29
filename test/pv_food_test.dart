@@ -45,7 +45,7 @@ void main() {
   testWidgets('kcal left is target minus eaten', (t) async {
     await _seed();
     await pumpPage(t, FoodTab());
-    expect(find.text('1428'), findsOneWidget);
+    expect(find.text('1,428'), findsOneWidget);
     expect(find.text('kcal left'), findsOneWidget);
     expect(find.text('Oats · 572 kcal'), findsOneWidget);
   });
@@ -53,7 +53,7 @@ void main() {
   testWidgets('workout burn widens the budget when counted', (t) async {
     await _seed(burn: 332);
     await pumpPage(t, FoodTab());
-    expect(find.text('1760'), findsOneWidget);
+    expect(find.text('1,760'), findsOneWidget);
     expect(find.text('+332'), findsOneWidget);
     expect(find.text('Workout'), findsOneWidget);
   });
@@ -62,7 +62,7 @@ void main() {
     await _seed(burn: 332);
     await BurnService.setCountsInBudget(false);
     await pumpPage(t, FoodTab());
-    expect(find.text('1428'), findsOneWidget);
+    expect(find.text('1,428'), findsOneWidget);
     expect(find.text('+332'), findsNothing);
     expect(find.text('Workout'), findsNothing);
   });
