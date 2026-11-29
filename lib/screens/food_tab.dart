@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../theme/lockout_colors.dart';
 import '../theme/lockout_shapes.dart';
+import '../widgets/pv/pv.dart';
 import '../widgets/house/nv_expressive.dart';
 import '../widgets/house/nv_food_picker.dart';
 import '../widgets/house/nv_button.dart';
-import '../widgets/house/nv_grouped_list.dart';
-import '../widgets/house/nv_wavy_progress.dart';
 import '../widgets/house/nv_feedback.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
@@ -162,12 +162,19 @@ class FoodTabState extends State<FoodTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
-    final theme = Theme.of(context);
-    final date = DateFormat('EEE, d MMM').format(_date);
+    final c = LockoutColors.of(context);
+    if (_isLoading) {
+      return Material(
+        color: c.canvas,
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final text = Theme.of(context).textTheme;
+    final date = DateFormat('EEEE, d MMMM').format(_date);
     // Workout burn widens the day's budget (Cal AI / BitePal pattern) unless
     // the user turned that off in Settings > Nutrition.
-    final budget = _countBurn ? _targetKcal + _burnedKcal.round() : _targetKcal;
+    final showBurn = _countBurn && _burnedKcal > 0;
+    final budget = showBurn ? _targetKcal + _burnedKcal.round() : _targetKcal;
     final remaining = BurnService.remainingKcal(
       target: _targetKcal,
       eaten: _totalKcal,
@@ -178,200 +185,383 @@ class FoodTabState extends State<FoodTab> {
       ...mealSlots,
       if (_foodLogs.any((f) => !mealSlots.contains(f.mealSlot))) 'Other',
     ];
-    return NvPage(
-      title: 'Food',
-      actions: [
-        NvShapeButton(
-          key: const ValueKey('open-settings'),
-          icon: Icons.settings_outlined,
-          label: 'Settings',
-          onPressed: widget.onOpenSettings,
-        ),
-      ],
-      footer: NvButton(
-        variant: NvButtonVariant.filled,
-        label: 'Log food',
-        icon: Icons.add_rounded,
-        large: true,
-        onPressed: _addFood,
-      ),
-      children: [
-        Row(
+    final macroTotal = _totalProtein + _totalCarb + _totalFat;
+    double share(double g) => macroTotal <= 0 ? 0 : g / macroTotal;
+    return Material(
+      color: c.canvas,
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            PvNavBar.reservedHeight + 16,
+          ),
           children: [
-            NvShapeButton(
-              key: const ValueKey('previous-food-day'),
-              icon: Icons.chevron_left_rounded,
-              label: 'Previous day',
-              tone: NvTone.secondary,
-              onPressed: () {
-                setState(() => _date = _date.subtract(const Duration(days: 1)));
-                reload();
-              },
-            ),
-            Expanded(
-              child: Text(
-                date,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            NvShapeButton(
-              key: const ValueKey('next-food-day'),
-              icon: Icons.chevron_right_rounded,
-              label: 'Next day',
-              tone: NvTone.tertiary,
-              onPressed: () {
-                setState(() => _date = _date.add(const Duration(days: 1)));
-                reload();
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        NvSurface(
-          tone: NvTone.secondary,
-          radius: 36,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '$_totalKcal',
-                          style: theme.textTheme.displayLarge,
-                        ),
-                        Text(
-                          'of $_targetKcal kcal',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        if (_burnedKcal > 0)
-                          Text(
-                            _countBurn
-                                ? '+ ${SessionLog.formatKcal(_burnedKcal)} burned'
-                                : '${SessionLog.formatKcal(_burnedKcal)} burned · not counted',
-                            style: theme.textTheme.bodyMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        date,
+                        style: text.bodyMedium?.copyWith(color: c.muted),
+                      ),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Food',
+                          style: text.headlineLarge?.copyWith(
+                            color: c.ink,
+                            fontWeight: FontWeight.w800,
                           ),
-                      ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PvIconCircle(
+                  key: const ValueKey('food-search'),
+                  icon: Icons.search_rounded,
+                  semanticLabel: 'Search foods',
+                  onPressed: _addFood,
+                ),
+                if (widget.onOpenSettings != null) ...[
+                  const SizedBox(width: 4),
+                  PvIconCircle(
+                    key: const ValueKey('open-settings'),
+                    icon: Icons.settings_outlined,
+                    semanticLabel: 'Settings',
+                    onPressed: widget.onOpenSettings,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                PvIconCircle(
+                  key: const ValueKey('previous-food-day'),
+                  icon: Icons.chevron_left_rounded,
+                  semanticLabel: 'Previous day',
+                  size: 40,
+                  onPressed: () {
+                    setState(
+                      () => _date = _date.subtract(const Duration(days: 1)),
+                    );
+                    reload();
+                  },
+                ),
+                Expanded(
+                  child: Text(
+                    DateFormat('EEE, d MMM').format(_date),
+                    textAlign: TextAlign.center,
+                    style: text.titleSmall?.copyWith(color: c.ink),
+                  ),
+                ),
+                PvIconCircle(
+                  key: const ValueKey('next-food-day'),
+                  icon: Icons.chevron_right_rounded,
+                  semanticLabel: 'Next day',
+                  size: 40,
+                  onPressed: () {
+                    setState(() => _date = _date.add(const Duration(days: 1)));
+                    reload();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            PvCard(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+              child: Column(
+                children: [
+                  LayoutBuilder(
+                    builder: (context, box) => PvHalfGauge(
+                      key: const ValueKey('food-gauge'),
+                      width: box.maxWidth.clamp(0.0, 260.0),
+                      fraction: budget <= 0 ? 0 : _totalKcal / budget,
+                      centerValue: '${remaining.abs()}',
+                      centerLabel: remaining >= 0 ? 'kcal left' : 'kcal over',
+                      semanticLabel: remaining >= 0
+                          ? '$remaining kcal left'
+                          : '${-remaining} kcal over target',
                     ),
                   ),
-                  const NvIconBadge(
-                    icon: Icons.restaurant_rounded,
-                    shape: LockoutShape.bun,
-                    size: 72,
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      _GaugeStat(value: '$_targetKcal', label: 'Target'),
+                      _GaugeStat(value: '$_totalKcal', label: 'Eaten'),
+                      if (showBurn)
+                        _GaugeStat(
+                          key: const ValueKey('food-burn'),
+                          value: '+${_burnedKcal.round()}',
+                          label: 'Workout',
+                          color: c.success,
+                        ),
+                    ],
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _MacroTile(
+                    tone: PvTileTone.blue,
+                    label: 'Protein',
+                    grams: _totalProtein,
+                    fraction: share(_totalProtein),
+                    bar: c.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MacroTile(
+                    tone: PvTileTone.yellow,
+                    label: 'Carbs',
+                    grams: _totalCarb,
+                    fraction: share(_totalCarb),
+                    bar: c.ink,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MacroTile(
+                    tone: PvTileTone.peach,
+                    label: 'Fat',
+                    grams: _totalFat,
+                    fraction: share(_totalFat),
+                    bar: c.warm,
+                  ),
+                ),
+              ],
+            ),
+            if (_loadError != null) ...[
               const SizedBox(height: 16),
-              Text(
-                remaining >= 0
-                    ? '$remaining kcal left'
-                    : '${-remaining} kcal over target',
-                style: theme.textTheme.bodyLarge,
+              Text(_loadError!, style: TextStyle(color: c.ink)),
+              const SizedBox(height: 8),
+              PvPillButton(
+                label: 'Try again',
+                tone: PvPillTone.soft,
+                onPressed: reload,
               ),
-              const SizedBox(height: 16),
-              NvWavyProgress(
-                value: budget <= 0
-                    ? 0
-                    : (_totalKcal / budget).clamp(0.0, 1.0),
+            ],
+            const SizedBox(height: 20),
+            const PvSectionHeader(title: 'Your meals'),
+            const SizedBox(height: 8),
+            for (var i = 0; i < allSlots.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _mealCard(allSlots[i], i, c, text),
+              ),
+            const SizedBox(height: 4),
+            PvPillButton(
+              label: 'Log food',
+              icon: Icons.add_rounded,
+              expand: true,
+              onPressed: _addFood,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _mealCard(String slot, int i, LockoutColors c, TextTheme text) {
+    final entries = _foodLogs
+        .where(
+          (f) => slot == 'Other'
+              ? !mealSlots.contains(f.mealSlot)
+              : f.mealSlot == slot,
+        )
+        .toList();
+    final kcal = entries.fold<int>(0, (sum, f) => sum + f.kcal);
+    final names = entries.map((e) => e.name).join(', ');
+    final tint = [c.tileYellow, c.tileBlue, c.tileLilac, c.tilePeach][i % 4];
+    final icon = [
+      Icons.wb_twilight_rounded,
+      Icons.wb_sunny_outlined,
+      Icons.nightlight_outlined,
+      Icons.apple_outlined,
+      Icons.restaurant_rounded,
+    ][i % 5];
+    return PvCard(
+      radius: 22,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: c.onTile),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      slot,
+                      style: text.titleSmall?.copyWith(
+                        color: c.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      entries.isEmpty
+                          ? 'Nothing logged yet'
+                          : '$names · $kcal kcal',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(color: c.muted),
+                    ),
+                  ],
+                ),
+              ),
+              PvIconCircle(
+                key: ValueKey('add-$slot'),
+                icon: Icons.add_rounded,
+                semanticLabel: 'Add to $slot',
+                size: 38,
+                background: c.ink,
+                foreground: c.card,
+                onPressed: () => _addFoodForSlot(slot),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            NvMetric(
-              label: 'Protein',
-              value: '${_num(_totalProtein)} g',
-              tone: NvTone.primary,
-            ),
-            NvMetric(
-              label: 'Carbs',
-              value: '${_num(_totalCarb)} g',
-              tone: NvTone.tertiary,
-            ),
-            NvMetric(
-              label: 'Fat',
-              value: '${_num(_totalFat)} g',
-              tone: NvTone.secondary,
-            ),
-          ],
-        ),
-        if (_loadError != null) ...[
-          const SizedBox(height: 16),
-          Text(_loadError!),
-          NvButton(
-            variant: NvButtonVariant.tonal,
-            label: 'Try again',
-            onPressed: reload,
-          ),
-        ],
-        const NvHeading('Your meals'),
-        for (var i = 0; i < allSlots.length; i++) ...[
-          Builder(
-            builder: (_) {
-              final slot = allSlots[i];
-              final entries = _foodLogs
-                  .where(
-                    (f) => slot == 'Other'
-                        ? !mealSlots.contains(f.mealSlot)
-                        : f.mealSlot == slot,
-                  )
-                  .toList();
-              final kcal = entries.fold<int>(0, (sum, f) => sum + f.kcal);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NvListItem(
-                    leading: NvIconBadge(
-                      icon: [
-                        Icons.wb_twilight_rounded,
-                        Icons.wb_sunny_outlined,
-                        Icons.nightlight_outlined,
-                        Icons.apple_outlined,
-                        Icons.restaurant_rounded,
-                      ][i % 5],
-                      shape: LockoutShape.values[[6, 11, 8, 14, 9][i % 5]],
-                      tone: NvTone.values[i % 3],
-                    ),
-                    title: slot,
-                    supporting: entries.isEmpty
-                        ? 'Nothing logged yet'
-                        : '$kcal kcal',
-                    trailing: const Icon(Icons.add_rounded),
-                    onTap: () => _addFoodForSlot(slot),
-                  ),
-                  if (entries.isNotEmpty)
-                    NvGroupedList(
-                      children: [
-                        for (final entry in entries)
-                          NvListItem(
-                            title: entry.name,
-                            supporting:
-                                '${entry.kcal} kcal · ${_num(entry.proteinG)} g protein',
-                            trailing: NvShapeButton(
-                              icon: Icons.close_rounded,
-                              label: 'Delete ${entry.name}',
-                              tone: NvTone.surface,
-                              onPressed: () => _deleteEntry(entry),
-                            ),
-                            onTap: () => _editFood(entry),
+          for (final entry in entries)
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _editFood(entry),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 58, top: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.name,
+                            style: text.bodyMedium?.copyWith(color: c.ink),
                           ),
-                      ],
+                          Text(
+                            '${entry.kcal} kcal · ${_num(entry.proteinG)} g protein',
+                            style: text.bodySmall?.copyWith(color: c.muted),
+                          ),
+                        ],
+                      ),
                     ),
-                  const SizedBox(height: 12),
-                ],
-              );
-            },
+                    Tooltip(
+                      message: 'Delete ${entry.name}',
+                      child: PvIconCircle(
+                        icon: Icons.close_rounded,
+                        semanticLabel: 'Delete ${entry.name}',
+                        size: 32,
+                        background: c.track,
+                        onPressed: () => _deleteEntry(entry),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GaugeStat extends StatelessWidget {
+  const _GaugeStat({
+    super.key,
+    required this.value,
+    required this.label,
+    this.color,
+  });
+
+  final String value;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: text.titleMedium?.copyWith(
+              color: color ?? c.ink,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(label, style: text.bodySmall?.copyWith(color: c.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MacroTile extends StatelessWidget {
+  const _MacroTile({
+    required this.tone,
+    required this.label,
+    required this.grams,
+    required this.fraction,
+    required this.bar,
+  });
+
+  final PvTileTone tone;
+  final String label;
+  final double grams;
+  final double fraction;
+  final Color bar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return PvTile(
+      tone: tone,
+      radius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: text.labelMedium),
+          Text(
+            '${_num(grams)} g',
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: SizedBox(
+              height: 6,
+              child: LinearProgressIndicator(
+                value: fraction.clamp(0.0, 1.0),
+                backgroundColor: c.card.withValues(alpha: 0.7),
+                valueColor: AlwaysStoppedAnimation(bar),
+              ),
+            ),
           ),
         ],
-      ],
+      ),
     );
   }
 }

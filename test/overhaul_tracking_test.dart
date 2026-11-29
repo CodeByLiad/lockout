@@ -26,7 +26,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('previous-food-day')));
     await settle(tester);
-    await tester.tap(find.text('Log food'));
+    await tester.tap(find.byKey(const ValueKey('food-search')));
     await settle(tester);
     await tester.enterText(field('Search foods'), 'My test meal');
     await tester.pump();

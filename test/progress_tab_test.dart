@@ -5,7 +5,7 @@ import 'package:lockout/screens/log_tab.dart';
 import 'package:lockout/screens/progress_tab.dart';
 import 'package:lockout/screens/body_tab.dart';
 import 'package:lockout/services/database_service.dart';
-import 'package:lockout/widgets/house/nv_activity_chart.dart';
+import 'package:lockout/widgets/pv/pv.dart';
 import 'overhaul_test_support.dart';
 import 'test_helpers.dart';
 
@@ -63,8 +63,8 @@ void main() {
       }
       await pumpPage(t, ProgressTab(clock: () => now));
       expect(find.text('3 workouts'), findsOneWidget);
-      final chart = t.widget<NvActivityChart>(find.byType(NvActivityChart));
-      expect(chart.buckets.keys, [
+      final chart = t.widget<PvCapsuleBars>(find.byType(PvCapsuleBars));
+      expect(chart.bars.map((b) => b.label), [
         'Sat',
         'Sun',
         'Mon',
@@ -73,7 +73,7 @@ void main() {
         'Thu',
         'Fri',
       ]);
-      expect(chart.buckets.values, [1, 1, 0, 0, 0, 0, 1]);
+      expect(chart.bars.map((b) => b.fraction), [1, 1, 0, 0, 0, 0, 1]);
       expect(find.text('This week · 7–13 Nov 2026'), findsOneWidget);
       await press(t, 'Month');
       expect(find.text('5 workouts'), findsOneWidget);
@@ -108,7 +108,7 @@ void main() {
       'Week',
       'Month',
       'All time',
-      'Your training',
+      'Training volume',
       'Measurements',
       'Workout history',
     ]) {
@@ -128,7 +128,7 @@ void main() {
     expect(find.byType(BodyTab), findsOneWidget);
     await t.pageBack();
     await settle(t);
-    expect(find.text('Your training'), findsOneWidget);
+    expect(find.text('Training volume'), findsOneWidget);
   });
   testWidgets('all time includes older workouts while week excludes them', (
     t,

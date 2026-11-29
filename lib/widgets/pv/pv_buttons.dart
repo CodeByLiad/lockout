@@ -79,6 +79,7 @@ class PvPillButton extends StatelessWidget {
     );
 
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: label,
@@ -144,6 +145,7 @@ class PvIconCircle extends StatelessWidget {
     // The drawn circle may be smaller than 48dp; the tap target never is.
     final target = math.max(size, 48.0);
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: semanticLabel,

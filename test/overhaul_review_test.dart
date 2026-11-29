@@ -139,6 +139,6 @@ void main() {
     expect(find.text('No workouts in this period'), findsOneWidget);
     await press(t, 'All time');
     expect(find.text('2020'), findsOneWidget);
-    expect(find.text('Workouts by year'), findsOneWidget);
+    expect(find.text('Volume by year'), findsOneWidget);
   });
 }
