@@ -28,12 +28,11 @@ void main() {
   }
 
   Semantics saveSemantics(WidgetTester t) => t.widget<Semantics>(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Semantics &&
-              (w.properties.label ?? '').startsWith('Save plan'),
-        ),
-      );
+    find.byWidgetPredicate(
+      (w) =>
+          w is Semantics && (w.properties.label ?? '').startsWith('Save plan'),
+    ),
+  );
 
   testWidgets('save stays disabled until name and a day exist', (t) async {
     await openBuilder(t);
@@ -90,8 +89,9 @@ void main() {
     await settle(t);
     await t.tap(find.text('Save plan · 1 day'));
     await settle(t);
-    final plan = (await DatabaseService.instance.getRoutines())
-        .firstWhere((r) => r['name'] == 'Cycle');
+    final plan = (await DatabaseService.instance.getRoutines()).firstWhere(
+      (r) => r['name'] == 'Cycle',
+    );
     expect(plan['scheduling_mode'], 'ROTATING');
     expect(
       await DatabaseService.instance.getDaysForRoutine(plan['id'] as String),
@@ -99,20 +99,22 @@ void main() {
     );
   });
 
-  testWidgets('closing with changes asks before discarding and writes nothing',
-      (t) async {
-    final before = (await DatabaseService.instance.getRoutines()).length;
-    await openBuilder(t);
-    await t.enterText(find.byType(TextField).first, 'Temp');
-    await settle(t);
-    await t.tap(find.bySemanticsLabel('Close without saving'));
-    await settle(t);
-    expect(find.text('Discard this plan?'), findsOneWidget);
-    await t.tap(find.text('Discard'));
-    await settle(t);
-    expect(find.byType(PlanBuilderScreen), findsNothing);
-    expect((await DatabaseService.instance.getRoutines()).length, before);
-  });
+  testWidgets(
+    'closing with changes asks before discarding and writes nothing',
+    (t) async {
+      final before = (await DatabaseService.instance.getRoutines()).length;
+      await openBuilder(t);
+      await t.enterText(find.byType(TextField).first, 'Temp');
+      await settle(t);
+      await t.tap(find.bySemanticsLabel('Close without saving'));
+      await settle(t);
+      expect(find.text('Discard this plan?'), findsOneWidget);
+      await t.tap(find.text('Discard'));
+      await settle(t);
+      expect(find.byType(PlanBuilderScreen), findsNothing);
+      expect((await DatabaseService.instance.getRoutines()).length, before);
+    },
+  );
 
   testWidgets('closing without changes pops straight away', (t) async {
     await openBuilder(t);
@@ -158,5 +160,18 @@ void main() {
     await t.tap(find.bySemanticsLabel('Saturday'));
     await settle(t);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('schedule chips hug their labels instead of filling the row', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(412, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await pumpPage(t, const PlanBuilderScreen());
+    await settle(t);
+    final weekdays = t.getRect(find.text('Weekdays'));
+    final anyOrder = t.getRect(find.text('Any order'));
+    expect(weekdays.width, lessThan(120));
+    expect(anyOrder.top, weekdays.top, reason: 'both chips share one line');
   });
 }

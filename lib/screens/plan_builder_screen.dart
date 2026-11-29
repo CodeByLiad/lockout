@@ -731,16 +731,19 @@ class _OrderChip extends StatelessWidget {
               child: InkWell(
                 customBorder: shape,
                 onTap: onTap,
+                // No Container alignment: that fills the parent's width too.
                 child: Container(
                   height: 28,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  alignment: Alignment.center,
-                  child: Text(
-                    label,
-                    style: text.labelSmall!.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? c.primary : c.muted,
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      label,
+                      style: text.labelSmall!.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? c.primary : c.muted,
+                      ),
                     ),
                   ),
                 ),
