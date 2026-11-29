@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/backup_service.dart';
@@ -519,6 +520,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }
 
   // --- PIECES ---
+  //
+  // Sizes, radii, colours and copy follow docs/design/soft-periwinkle-preview
+  // (Welcome, OnbYou, OnbBody, OnbActivity, OnbDone) 1:1, CSS px as dp.
 
   String? _errorText(String key) =>
       _submitted ? _draft().errors[key] : null;
@@ -537,6 +541,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     );
   }
 
+  TextStyle _s(double size, FontWeight weight, {Color? color, double? h}) =>
+      Theme.of(context).textTheme.bodyMedium!.copyWith(
+        fontSize: size,
+        fontWeight: weight,
+        color: color ?? LockoutColors.of(context).ink,
+        height: h,
+        letterSpacing: 0,
+      );
+
+  /// `.lb`: 13px w700 muted.
+  TextStyle get _lb =>
+      _s(13, FontWeight.w700, color: LockoutColors.of(context).muted);
+
   Widget _input(
     String key,
     String label, {
@@ -551,6 +568,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         controller: _fields[key]!,
         label: label,
         suffix: suffix,
+        style: PvFieldStyle.large,
         keyboardType:
             keyboard ?? TextInputType.numberWithOptions(decimal: decimal),
         textInputAction: TextInputAction.next,
@@ -559,27 +577,168 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     ],
   );
 
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Text(text, style: Theme.of(context).textTheme.labelMedium),
+  /// `.tile`: white radius-22 tile, label, 24px w800 value, footer.
+  Widget _tile(
+    String key,
+    String label, {
+    String? errorKey,
+    Widget? footer,
+    bool decimal = true,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PvField(
+        controller: _fields[key]!,
+        label: label,
+        style: PvFieldStyle.tile,
+        footer: footer,
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+        textInputAction: TextInputAction.next,
+      ),
+      _errorLine(errorKey ?? key),
+    ],
   );
 
-  Widget _title(String title, [String? body]) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: text.headlineMedium),
-          ),
-          if (body != null) ...[
-            const SizedBox(height: 8),
-            Text(body, style: text.bodyMedium),
+  /// `.u`: track pill holding two 11px w800 unit buttons.
+  Widget _unitToggle(
+    String label,
+    List<String> units,
+    String selected,
+    ValueChanged<String> onChanged,
+  ) {
+    final c = LockoutColors.of(context);
+    return Semantics(
+      label: label,
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: c.track,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < units.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Semantics(
+                inMutuallyExclusiveGroup: true,
+                selected: units[i] == selected,
+                button: true,
+                label: units[i],
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(units[i]),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: units[i] == selected
+                          ? c.card
+                          : c.card.withValues(alpha: 0),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      units[i],
+                      style: _s(
+                        11,
+                        FontWeight.w800,
+                        color: units[i] == selected ? c.ink : c.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Step label, 30px w800 title and optional 14px muted body.
+  Widget _title(String title, [String? body]) {
+    final c = LockoutColors.of(context);
+    final n = _step + 1;
+    final total = ProfileSetupService.stepCount;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.editing
+              ? 'Edit profile · Step $n of $total'
+              : 'Step $n of $total',
+          style: _s(13, FontWeight.w800, color: c.primary),
+        ),
+        const SizedBox(height: 6),
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: _s(30, FontWeight.w800, h: 1.15).copyWith(
+              letterSpacing: -0.9,
+            ),
+          ),
+        ),
+        if (body != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: _s(14, FontWeight.w500, color: c.muted, h: 1.5),
+          ),
         ],
+      ],
+    );
+  }
+
+  Duration get _fade => MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 200);
+
+  /// `.opt`: 110dp option card with a 44dp icon disc.
+  Widget _sexOption(String value, String label, IconData icon) {
+    final c = LockoutColors.of(context);
+    final selected = _choices['sex'] == value;
+    final (Color disc, Color glyph) = selected
+        ? (c.primary, c.onPrimary)
+        : value == 'female'
+        ? (c.tilePeach, c.warm)
+        : (c.tileBlue, c.primary);
+    return Expanded(
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        selected: selected,
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _choose('sex', value),
+          child: AnimatedContainer(
+            duration: _fade,
+            height: 110,
+            decoration: _cardBox(24, selected: selected),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: disc,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 20, color: glyph),
+                ),
+                const SizedBox(height: 8),
+                Text(label, style: _s(15, FontWeight.w800)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -591,144 +750,250 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         'Tell us about you',
         'We use this to estimate your daily calories. It never leaves your phone.',
       ),
+      const SizedBox(height: 18),
       _input(
         'name',
         'What should we call you?',
         keyboard: TextInputType.name,
       ),
-      const SizedBox(height: 16),
-      _input('age', 'Age', suffix: 'years'),
-      const SizedBox(height: 16),
-      _label('Sex, for the calorie formula'),
-      PvSegmented<String>(
+      const SizedBox(height: 18),
+      _input('age', 'Age'),
+      const SizedBox(height: 18),
+      Text('Sex, for the calorie formula', style: _lb),
+      const SizedBox(height: 8),
+      Semantics(
         label: 'Sex, for the calorie formula',
-        options: const [('male', 'Male'), ('female', 'Female')],
-        selected: _choices['sex'] ?? '',
-        onChanged: (v) => _choose('sex', v),
+        container: true,
+        child: Row(
+          children: [
+            _sexOption('male', 'Male', Icons.male_rounded),
+            const SizedBox(width: 12),
+            _sexOption('female', 'Female', Icons.female_rounded),
+          ],
+        ),
       ),
       _errorLine('sex'),
     ],
   );
 
-  /// The unit toggle sits right-aligned above its field; the field carries
-  /// the label.
-  Widget _unitRow(String label, Widget toggle) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: Align(
-      alignment: Alignment.centerRight,
-      child: SizedBox(width: 132, child: toggle),
-    ),
-  );
-
-  String? get _paceHint {
+  ({String rate, String note})? get _pace {
     final d = _draft();
     final weeks = int.tryParse(d['weeks']);
     if (d.weightKg == null || d.targetKg == null || weeks == null || weeks < 1) {
       return null;
     }
     final perWeekKg = (d.targetKg! - d.weightKg!).abs() / weeks;
-    if (perWeekKg < .01) return 'Holding steady at your current weight';
+    if (perWeekKg < .01) {
+      return (rate: 'holding steady', note: 'Your current weight is the goal.');
+    }
     final shown = d.weightUnit == 'lb' ? Units.kgToLb(perWeekKg) : perWeekKg;
-    return 'About ${shown.toStringAsFixed(2)} ${d.weightUnit} a week';
+    return (
+      rate: '${shown.toStringAsFixed(2)} ${d.weightUnit} a week',
+      note: perWeekKg <= .5
+          ? 'Steady and easy to keep.'
+          : 'A fast pace. Harder to keep.',
+    );
   }
 
-  Widget _body() {
-    final d = _draft();
-    final pace = _paceHint;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _title('Your body and goal'),
-        _unitRow(
-          'Height',
-          PvSegmented<String>(
-            label: 'Height unit',
-            options: const [('cm', 'cm'), ('ft', 'ft')],
-            selected: d.heightUnit,
-            onChanged: _heightUnit,
-          ),
+  /// `.g` group: white pill with three 44dp options, ink when selected.
+  Widget _goalGroup() {
+    final c = LockoutColors.of(context);
+    final selected = _direction ?? '';
+    const options = [
+      ('lose', 'Lose fat'),
+      ('maintain', 'Maintain'),
+      ('gain', 'Build'),
+    ];
+    return Semantics(
+      label: 'Goal',
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: c.shadow,
         ),
-        if (d.heightUnit == 'cm')
-          _input(
-            'height_cm',
-            'Height',
-            errorKey: 'height',
-            decimal: true,
-            suffix: 'cm',
-          )
-        else
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: Row(
+          children: [
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
               Expanded(
-                child: _input(
-                  'height_ft',
-                  'Height (ft)',
-                  errorKey: 'height',
-                  suffix: 'ft',
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: PvField(
-                  controller: _fields['height_in']!,
-                  label: 'Height (in)',
-                  suffix: 'in',
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+                child: Semantics(
+                  inMutuallyExclusiveGroup: true,
+                  selected: options[i].$1 == selected,
+                  button: true,
+                  label: options[i].$2,
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _goal(options[i].$1),
+                    child: AnimatedContainer(
+                      duration: _fade,
+                      constraints: const BoxConstraints(minHeight: 44),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: options[i].$1 == selected
+                            ? c.ink
+                            : c.ink.withValues(alpha: 0),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Text(
+                        options[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _s(
+                          14,
+                          FontWeight.w800,
+                          color: options[i].$1 == selected ? c.card : c.muted,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
-          ),
-        const SizedBox(height: 16),
-        _unitRow(
-          'Weight now',
-          PvSegmented<String>(
-            label: 'Weight unit',
-            options: const [('kg', 'kg'), ('lb', 'lb')],
-            selected: d.weightUnit,
-            onChanged: _weightUnit,
-          ),
-        ),
-        _input('weight', 'Weight now', decimal: true, suffix: d.weightUnit),
-        const SizedBox(height: 16),
-        _label('Goal'),
-        PvSegmented<String>(
-          label: 'Goal',
-          options: const [
-            ('lose', 'Lose fat'),
-            ('maintain', 'Maintain'),
-            ('gain', 'Build'),
           ],
-          selected: _direction ?? '',
-          onChanged: _goal,
         ),
+      ),
+    );
+  }
+
+  Widget _body() {
+    final c = LockoutColors.of(context);
+    final d = _draft();
+    final pace = _pace;
+    final heightToggle = _unitToggle(
+      'Height unit',
+      const ['cm', 'ft'],
+      d.heightUnit,
+      (u) => _heightUnit(u),
+    );
+    final weightTile = _tile(
+      'weight',
+      'Weight now',
+      footer: _unitToggle(
+        'Weight unit',
+        const ['kg', 'lb'],
+        d.weightUnit,
+        (u) => _weightUnit(u),
+      ),
+    );
+    final unitNote = _s(12, FontWeight.w700, color: c.muted);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title('Your body & goal'),
         const SizedBox(height: 16),
-        _input(
-          'target_weight',
-          'Target weight',
-          decimal: true,
-          suffix: d.weightUnit,
+        if (d.heightUnit == 'cm')
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _tile(
+                  'height_cm',
+                  'Height',
+                  errorKey: 'height',
+                  footer: heightToggle,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: weightTile),
+            ],
+          )
+        else ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _tile(
+                  'height_ft',
+                  'Height (ft)',
+                  errorKey: 'height',
+                  decimal: false,
+                  footer: heightToggle,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _tile(
+                  'height_in',
+                  'Height (in)',
+                  errorKey: '_none',
+                  footer: Text('in', style: unitNote),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          weightTile,
+        ],
+        const SizedBox(height: 16),
+        Text('Goal', style: _lb),
+        const SizedBox(height: 8),
+        _goalGroup(),
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _tile(
+                'target_weight',
+                'Target weight',
+                footer: Text(d.weightUnit, style: unitNote),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _tile(
+                'weeks',
+                'By',
+                decimal: false,
+                footer: Text(
+                  'weeks',
+                  style: _s(12, FontWeight.w700, color: c.primary),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        _input('weeks', 'By', suffix: 'weeks'),
         if (pace != null) ...[
           const SizedBox(height: 16),
-          PvTile(
-            tone: PvTileTone.blue,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: c.tileYellow,
+              borderRadius: BorderRadius.circular(22),
+            ),
             child: Row(
               children: [
-                Icon(
-                  Icons.speed_rounded,
-                  color: LockoutColors.of(context).onTile,
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.trending_up_rounded,
+                    size: 18,
+                    color: c.onTile,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    pace,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: LockoutColors.of(context).onTile,
+                  child: Text.rich(
+                    TextSpan(
+                      style: _s(13, FontWeight.w600, color: c.onTile, h: 1.45),
+                      children: [
+                        const TextSpan(text: 'About '),
+                        TextSpan(
+                          text: pace.rate,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        TextSpan(text: '. ${pace.note}'),
+                      ],
                     ),
                   ),
                 ),
@@ -736,22 +1001,85 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        Text(
-          widget.editing
-              ? 'A changed weight adds a measurement without rewriting your history.'
-              : 'This becomes your first measurement when you finish setup.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        if (widget.editing) ...[
+          const SizedBox(height: 12),
+          Text(
+            'A changed weight adds a measurement without rewriting your history.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
       ],
+    );
+  }
+
+  /// White shadowed card with the 2dp selection border of `.opt` / `.a`.
+  BoxDecoration _cardBox(double radius, {bool selected = false}) {
+    final c = LockoutColors.of(context);
+    return BoxDecoration(
+      color: selected ? c.primarySoft : c.card,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: selected ? c.primary : c.primary.withValues(alpha: 0),
+        width: 2,
+      ),
+      boxShadow: c.shadow,
+    );
+  }
+
+  Widget _activityOption(ActivityLevel level) {
+    final c = LockoutColors.of(context);
+    final selected = _choices['activity'] == level.name;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _choose('activity', level.name),
+        child: AnimatedContainer(
+          duration: _fade,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: _cardBox(20, selected: selected),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: _fade,
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected
+                        ? c.primary
+                        : Color.lerp(c.track, c.muted, .4)!,
+                    width: selected ? 6 : 2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(level.label, style: _s(15, FontWeight.w800)),
+                    Text(
+                      level.blurb,
+                      style: _s(12, FontWeight.w600, color: c.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   Widget _activity() {
     final c = LockoutColors.of(context);
-    final text = Theme.of(context).textTheme;
     final d = _draft();
-    final days = int.tryParse(_fields['days']!.text);
+    final days = int.tryParse(_fields['days']!.text) ?? 0;
     final sex = switch (d['sex']) {
       'female' => 'female',
       'male' => 'male',
@@ -768,76 +1096,164 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 64, child: Text(label, style: text.labelMedium)),
-          Expanded(child: Text(value, style: text.titleSmall)),
+          Text(label, style: _s(14, FontWeight.w600, color: c.muted)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: _s(14, FontWeight.w800),
+            ),
+          ),
         ],
       ),
     );
+    Widget stepButton(IconData icon, String label, VoidCallback? onPressed) =>
+        PvIconCircle(
+          icon: icon,
+          semanticLabel: label,
+          size: 36,
+          background: c.card,
+          foreground: c.primary,
+          onPressed: onPressed,
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _title('How active are you?'),
-        for (final level in ActivityLevel.values) ...[
-          Semantics(
-            selected: _choices['activity'] == level.name,
-            child: PvCard(
-              color: _choices['activity'] == level.name ? c.primarySoft : null,
-              radius: 22,
-              onTap: () => _choose('activity', level.name),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(level.label, style: text.titleSmall),
-                        Text(level.blurb, style: text.bodySmall),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    _choices['activity'] == level.name
-                        ? Icons.check_circle_rounded
-                        : Icons.circle_outlined,
-                    color: _choices['activity'] == level.name
-                        ? c.primary
-                        : c.muted,
-                  ),
-                ],
-              ),
-            ),
+        const SizedBox(height: 14),
+        Semantics(
+          label: 'Daily activity outside workouts',
+          container: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < ActivityLevel.values.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                _activityOption(ActivityLevel.values[i]),
+              ],
+            ],
           ),
-          const SizedBox(height: 10),
-        ],
+        ),
         _errorLine('activity'),
-        const SizedBox(height: 12),
-        PvCard(
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+          decoration: _cardBox(20),
           child: Row(
             children: [
               Expanded(
-                child: Text('Training days a week', style: text.titleSmall),
+                child: Text(
+                  'Training days a week',
+                  style: _s(15, FontWeight.w800),
+                ),
               ),
-              PvStepper(
-                value: days ?? 0,
-                min: 1,
-                max: 7,
-                semanticNoun: 'training days',
-                onChanged: (v) => _fields['days']!.text = '$v',
+              // `.trk` pill (radius 16, 3dp inset) behind 36dp white
+              // buttons; the buttons keep their 48dp tap targets.
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    left: 3,
+                    right: 3,
+                    top: 3,
+                    bottom: 3,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.track,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      stepButton(
+                        Icons.remove_rounded,
+                        'Fewer training days',
+                        days > 1
+                            ? () => _fields['days']!.text = '${days - 1}'
+                            : null,
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 24),
+                        child: Semantics(
+                          liveRegion: true,
+                          label: '$days training days',
+                          excludeSemantics: true,
+                          child: Text(
+                            '$days',
+                            textAlign: TextAlign.center,
+                            style: _s(17, FontWeight.w800).copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      stepButton(
+                        Icons.add_rounded,
+                        'More training days',
+                        days < 7
+                            ? () => _fields['days']!.text =
+                                  '${days < 1 ? 1 : days + 1}'
+                            : null,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
         ),
         _errorLine('days'),
-        const SizedBox(height: 24),
-        PvSectionHeader(
-          title: 'Check your details',
-          actionLabel: 'Edit',
-          onAction: () => _move(0, returnToReview: true),
-        ),
-        const SizedBox(height: 8),
-        PvCard(
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: c.shadow,
+          ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Check your details',
+                        style: _s(15, FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                  Semantics(
+                    button: true,
+                    label: 'Edit',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _move(0, returnToReview: true),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: 32,
+                          minWidth: 48,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            'Edit',
+                            style: _s(13, FontWeight.w700, color: c.primary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               summary('You', you),
               summary(
                 'Body',
@@ -851,11 +1267,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Saved only on this device. You can edit these details later in Settings.',
-          style: text.bodySmall,
         ),
       ],
     );
@@ -879,7 +1290,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       : const Duration(milliseconds: 250),
                   height: 6,
                   decoration: BoxDecoration(
-                    color: i <= _step ? c.primary : c.track,
+                    // Upcoming segments are #D3DAF3: track nudged to primary.
+                    color: i <= _step
+                        ? c.primary
+                        : Color.lerp(c.track, c.primary, .12),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -891,149 +1305,235 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     );
   }
 
+  /// The 58dp ink call to action every onboarding page ends with.
+  Widget _cta(String label, VoidCallback? onPressed) => PvPillButton(
+    label: label,
+    expand: true,
+    height: 58,
+    labelSize: 16,
+    onPressed: onPressed,
+  );
+
+  /// The 14px w700 primary text link under a call to action.
+  Widget _link(String label, VoidCallback? onPressed) {
+    final c = LockoutColors.of(context);
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      child: Text(label, style: _s(14, FontWeight.w700, color: c.primary)),
+    );
+  }
+
+  /// Floating white tile shadow, `rgba(60,40,120,.25)`.
+  List<BoxShadow> _liftShadow(double blur, double dy) {
+    final c = LockoutColors.of(context);
+    return [
+      BoxShadow(
+        color: Color.lerp(c.ink, c.glowEnd, .3)!.withValues(alpha: .25),
+        blurRadius: blur,
+        offset: Offset(0, dy),
+      ),
+    ];
+  }
+
   Widget _welcomePage() {
     final c = LockoutColors.of(context);
-    final text = Theme.of(context).textTheme;
-    Widget feature(IconData icon, PvTileTone tone, String label) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          PvTile(
-            tone: tone,
-            radius: 14,
-            padding: const EdgeInsets.all(10),
-            child: Icon(icon, size: 20, color: c.onTile),
+    Widget feature(IconData icon, Color disc, Color glyph, String label) =>
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: c.card.withValues(alpha: .8),
+            borderRadius: BorderRadius.circular(20),
           ),
-          const SizedBox(width: 14),
-          Expanded(child: Text(label, style: text.titleSmall)),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: disc, shape: BoxShape.circle),
+                child: Icon(icon, size: 18, color: glyph),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label, style: _s(14, FontWeight.w700))),
+            ],
+          ),
+        );
+    // The app mark overlaps the copy block by ~9dp, and the 460x420 sunset
+    // blob starts 60dp above it (Welcome.dc.html: top 150 / 210).
+    final mark = SizedBox(
+      width: 132,
+      height: 132,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Positioned(
+            top: -60,
+            left: (132 - 460) / 2,
+            width: 460,
+            height: 420,
+            child: _SunsetBlob(
+              center: Alignment(0, .1),
+              radius: .776,
+              stops: [0, .26, .52, .72],
+              midAlpha: .85,
+            ),
+          ),
+          ExcludeSemantics(
+            child: Container(
+              width: 132,
+              height: 132,
+              decoration: BoxDecoration(
+                color: c.card,
+                borderRadius: BorderRadius.circular(40),
+                boxShadow: _liftShadow(40, 20),
+              ),
+              child: Transform.rotate(
+                angle: -0.61,
+                child: Icon(
+                  Icons.fitness_center_rounded,
+                  size: 72,
+                  color: c.ink,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
     return Scaffold(
       backgroundColor: c.canvas,
-      body: Stack(
-        children: [
-          const Positioned.fill(
-            child: PvSunsetGlow(
-              size: Size(360, 300),
-              alignment: Alignment.topRight,
-            ),
-          ),
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PvTile(
-                          tone: PvTileTone.lilac,
-                          radius: 22,
-                          padding: const EdgeInsets.all(16),
-                          child: Icon(
-                            Icons.fitness_center_rounded,
-                            size: 32,
-                            color: c.onTile,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text('Lockout', style: text.titleMedium),
-                        const SizedBox(height: 8),
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Train smart.\nStay private.',
-                            style: text.displaySmall,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Your plan, your sets and your food — on this phone only. No account, works offline.',
-                          style: text.bodyMedium,
-                        ),
-                        const SizedBox(height: 28),
-                        feature(
-                          Icons.calendar_view_week_rounded,
-                          PvTileTone.yellow,
-                          'Build your week in one screen',
-                        ),
-                        feature(
-                          Icons.play_circle_outline_rounded,
-                          PvTileTone.blue,
-                          'See how every exercise moves',
-                        ),
-                        feature(
-                          Icons.restaurant_rounded,
-                          PvTileTone.peach,
-                          'Eat to your goal, workouts included',
-                        ),
-                        if (_error != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            _error!,
-                            style: text.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Transform.translate(
+                              offset: const Offset(0, 25),
+                              child: mark,
                             ),
                           ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Lockout',
+                            style: _s(14, FontWeight.w800, color: c.primary),
+                          ),
+                          const SizedBox(height: 8),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              'Train smart.\nStay private.',
+                              style: _s(36, FontWeight.w800, h: 1.08).copyWith(
+                                letterSpacing: -1.08,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Your plan, your sets and your food — on this phone only. No account, works offline.',
+                            style: _s(
+                              15,
+                              FontWeight.w500,
+                              color: c.muted,
+                              h: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          feature(
+                            Icons.calendar_today_rounded,
+                            c.tileBlue,
+                            c.primary,
+                            'Build your week in one screen',
+                          ),
+                          const SizedBox(height: 8),
+                          feature(
+                            Icons.play_arrow_rounded,
+                            c.tileYellow,
+                            c.onTile,
+                            'See how every exercise moves',
+                          ),
+                          const SizedBox(height: 8),
+                          feature(
+                            Icons.local_fire_department_rounded,
+                            c.tilePeach,
+                            c.warm,
+                            'Eat to your goal, workouts included',
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              _error!,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PvPillButton(
-                        label: 'Get started',
-                        expand: true,
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() {
-                                _welcome = false;
-                                _error = null;
-                              }),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: _busy ? null : _restore,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        child: Text(
-                          'I have a backup to restore',
-                          style: text.labelLarge?.copyWith(color: c.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _cta(
+                    'Get started',
+                    _busy
+                        ? null
+                        : () => setState(() {
+                            _welcome = false;
+                            _error = null;
+                          }),
+                  ),
+                  const SizedBox(height: 4),
+                  _link('I have a backup to restore', _busy ? null : _restore),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  String _grouped(int n) => n.toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+
   Widget _targetsPage() {
     final c = LockoutColors.of(context);
-    final text = Theme.of(context).textTheme;
     final plan = _plan;
     final name = _doneName.isEmpty ? 'there' : _doneName;
-    Widget macro(String grams, String label, PvTileTone tone) => Expanded(
-      child: PvTile(
-        tone: tone,
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+    Widget macro(String grams, String label, Color fill) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(20),
+        ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(grams, style: text.titleLarge?.copyWith(color: c.onTile)),
-            Text(label, style: text.labelMedium?.copyWith(color: c.onTile)),
+            Text(grams, style: _s(20, FontWeight.w800, color: c.onTile)),
+            const SizedBox(height: 2),
+            Text(label, style: _s(12, FontWeight.w700, color: c.onTile)),
           ],
         ),
       ),
@@ -1042,10 +1542,21 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       backgroundColor: c.canvas,
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: PvSunsetGlow(
-              size: Size(360, 300),
-              alignment: Alignment.topCenter,
+          // 480x400 blob 80dp above the top edge (OnbDone.dc.html).
+          const Positioned(
+            top: -80,
+            left: 0,
+            right: 0,
+            height: 400,
+            child: OverflowBox(
+              minWidth: 480,
+              maxWidth: 480,
+              child: _SunsetBlob(
+                center: Alignment(0, .2),
+                radius: .85,
+                stops: [0, .25, .5, .7],
+                midAlpha: .8,
+              ),
             ),
           ),
           SafeArea(
@@ -1054,77 +1565,123 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        const SizedBox(height: 96),
                         Center(
                           child: Container(
-                            width: 72,
-                            height: 72,
+                            width: 96,
+                            height: 96,
                             decoration: BoxDecoration(
-                              color: c.successSoft,
+                              color: c.card,
                               shape: BoxShape.circle,
+                              boxShadow: _liftShadow(36, 18),
                             ),
                             child: Icon(
                               Icons.check_rounded,
-                              size: 36,
+                              size: 44,
                               color: c.success,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 24),
                         Semantics(
                           header: true,
                           child: Text(
                             "You're all set, $name",
-                            style: text.headlineMedium,
+                            style: _s(30, FontWeight.w800, h: 1.15).copyWith(
+                              letterSpacing: -0.9,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(
                           "Here's your daily target. Change it any time in Settings.",
-                          style: text.bodyMedium,
+                          style: _s(14, FontWeight.w500, color: c.muted),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 24),
-                        if (_targetKcal != null)
-                          PvCard(
+                        if (_targetKcal != null || plan != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: c.card,
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: c.shadow,
+                            ),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('Eat about', style: text.labelMedium),
-                                Text(
-                                  '$_targetKcal',
-                                  style: text.displayMedium,
-                                ),
-                                Text('kcal', style: text.titleSmall),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Workouts add to this',
-                                  style: text.bodySmall,
-                                ),
+                                if (_targetKcal != null) ...[
+                                  Text(
+                                    'Eat about',
+                                    textAlign: TextAlign.center,
+                                    style: _s(
+                                      13,
+                                      FontWeight.w700,
+                                      color: c.muted,
+                                    ),
+                                  ),
+                                  Text.rich(
+                                    TextSpan(
+                                      text: _grouped(_targetKcal!),
+                                      style: _s(
+                                        44,
+                                        FontWeight.w800,
+                                        h: 1.2,
+                                      ).copyWith(letterSpacing: -1.32),
+                                      children: [
+                                        TextSpan(
+                                          text: ' kcal',
+                                          style: _s(
+                                            16,
+                                            FontWeight.w800,
+                                            color: c.muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  Text(
+                                    'Workouts add to this',
+                                    textAlign: TextAlign.center,
+                                    style: _s(
+                                      12,
+                                      FontWeight.w700,
+                                      color: c.success,
+                                    ),
+                                  ),
+                                ],
+                                if (_targetKcal != null && plan != null)
+                                  const SizedBox(height: 14),
+                                if (plan != null)
+                                  Row(
+                                    children: [
+                                      macro(
+                                        '${plan.proteinG}g',
+                                        'Protein',
+                                        c.tileBlue,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      macro(
+                                        '${plan.carbG}g',
+                                        'Carbs',
+                                        c.tileYellow,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      macro(
+                                        '${plan.fatG}g',
+                                        'Fat',
+                                        c.tilePeach,
+                                      ),
+                                    ],
+                                  ),
                               ],
                             ),
-                          ),
-                        if (plan != null) ...[
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              macro(
-                                '${plan.proteinG}g',
-                                'Protein',
-                                PvTileTone.peach,
-                              ),
-                              const SizedBox(width: 8),
-                              macro(
-                                '${plan.carbG}g',
-                                'Carbs',
-                                PvTileTone.yellow,
-                              ),
-                              const SizedBox(width: 8),
-                              macro('${plan.fatG}g', 'Fat', PvTileTone.blue),
-                            ],
                           ),
                         ],
                       ],
@@ -1132,27 +1689,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      PvPillButton(
-                        label: 'Build my training plan',
-                        expand: true,
-                        onPressed: _buildPlan,
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: widget.onCompleted,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        child: Text(
-                          'Skip for now',
-                          style: text.labelLarge?.copyWith(color: c.primary),
-                        ),
-                      ),
+                      _cta('Build my training plan', _buildPlan),
+                      const SizedBox(height: 4),
+                      _link('Skip for now', widget.onCompleted),
                     ],
                   ),
                 ),
@@ -1204,33 +1748,32 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Back circle (44dp, white, shadow) and the progress bar, 14dp
+            // apart; the 48dp tap target overhangs the 24dp gutter by 2dp.
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 20, 8),
+              padding: const EdgeInsets.fromLTRB(22, 22, 24, 0),
               child: Row(
                 children: [
-                  PvIconCircle(
-                    icon: Icons.arrow_back_rounded,
-                    semanticLabel: 'Back',
-                    onPressed: _busy ? null : _back,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: c.shadow,
+                    ),
+                    child: PvIconCircle(
+                      icon: Icons.chevron_left_rounded,
+                      semanticLabel: 'Back',
+                      onPressed: _busy ? null : _back,
+                    ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 12),
                   Expanded(child: _progress()),
                 ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-              child: Text(
-                widget.editing
-                    ? 'Edit profile · Step ${_step + 1} of ${ProfileSetupService.stepCount}'
-                    : 'Step ${_step + 1} of ${ProfileSetupService.stepCount}',
-                style: text.labelMedium,
               ),
             ),
             Expanded(
               child: SingleChildScrollView(
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                 child: AbsorbPointer(
                   absorbing: _busy,
                   child: Column(
@@ -1261,7 +1804,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -1273,17 +1816,60 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     ),
                     const SizedBox(height: 12),
                   ],
-                  PvPillButton(
-                    label: _step == _last
+                  _cta(
+                    _step == _last
                         ? (widget.editing ? 'Save changes' : 'Finish setup')
                         : (_returnToReview ? 'Review changes' : 'Continue'),
-                    expand: true,
-                    onPressed: _busy ? null : _next,
+                    _busy ? null : _next,
                   ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The blurred orange-to-lilac radial blob of Welcome and OnbDone:
+/// `radial-gradient(circle at …, glowStart, glowMid, glowEnd@alpha,
+/// transparent)` with `filter: blur(10px)`.
+class _SunsetBlob extends StatelessWidget {
+  const _SunsetBlob({
+    required this.center,
+    required this.radius,
+    required this.stops,
+    required this.midAlpha,
+  });
+
+  final Alignment center;
+  final double radius;
+  final List<double> stops;
+  final double midAlpha;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: center,
+                radius: radius,
+                colors: [
+                  c.glowStart,
+                  c.glowMid,
+                  c.glowEnd.withValues(alpha: midAlpha),
+                  c.glowEnd.withValues(alpha: 0),
+                ],
+                stops: stops,
+              ),
+            ),
+          ),
         ),
       ),
     );

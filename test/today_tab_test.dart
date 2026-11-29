@@ -101,18 +101,14 @@ void main() {
   testWidgets('completed sets and real volume drive progress', (t) async {
     await seedActiveWeekdayRoutineForToday(targetWeightKg: 60);
     await start(t);
-    expect(find.text('0 of 2 sets · 0 kg'), findsOneWidget);
+    expect(find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.value == '0 of 2 sets · 0 kg',
+      ), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('set-complete-0-0')));
     await settle(t, maxPumps: 4);
-    expect(find.text('1 of 2 sets · 480 kg'), findsOneWidget);
-    expect(
-      t
-          .widget<LinearProgressIndicator>(
-            find.byType(LinearProgressIndicator).first,
-          )
-          .value,
-      0.5,
-    );
+    expect(find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.value == '1 of 2 sets · 480 kg',
+      ), findsOneWidget);
   });
   testWidgets('rest uses a wall clock even when ticks were suspended', (
     t,
@@ -122,13 +118,13 @@ void main() {
     await start(t, clock: () => now);
     await t.tap(find.byKey(const ValueKey('set-complete-0-0')));
     await t.pump();
-    expect(find.text('Rest · 01:30'), findsOneWidget);
+    expect(find.text('1:30'), findsOneWidget);
     now = now.add(const Duration(seconds: 37));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Rest · 00:53'), findsOneWidget);
+    expect(find.text('0:53'), findsOneWidget);
     now = now.add(const Duration(minutes: 2));
     await t.pump(const Duration(seconds: 1));
-    expect(find.textContaining('Rest ·'), findsNothing);
+    expect(find.text('Rest'), findsNothing);
   });
   testWidgets('elapsed time uses the clock after a long suspension', (t) async {
     await seedActiveWeekdayRoutineForToday();
@@ -147,10 +143,10 @@ void main() {
     await t.pump();
     await t.tap(find.text('+30s'));
     await t.pump();
-    expect(find.text('Rest · 02:00'), findsOneWidget);
+    expect(find.text('2:00'), findsOneWidget);
     await t.tap(find.text('Skip'));
     await settle(t, maxPumps: 4);
-    expect(find.textContaining('Rest ·'), findsNothing);
+    expect(find.text('Rest'), findsNothing);
   });
   testWidgets('empty custom session can be left without writing history', (
     t,

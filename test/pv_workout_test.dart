@@ -18,10 +18,10 @@ void main() {
     expect(find.text('Skip'), findsNothing);
     await t.tap(find.byKey(const ValueKey('set-complete-0-0')));
     await t.pump();
-    expect(find.text('Rest · 01:00'), findsOneWidget);
+    expect(find.text('1:00'), findsOneWidget);
     await t.tap(find.text('Skip'));
     await t.pump();
-    expect(find.textContaining('Rest ·'), findsNothing);
+    expect(find.text('Rest'), findsNothing);
   });
 
   testWidgets('+30s extends the remaining rest by 30 seconds', (t) async {
@@ -29,10 +29,10 @@ void main() {
     await start(t, clock: () => now);
     await t.tap(find.byKey(const ValueKey('set-complete-0-0')));
     await t.pump();
-    expect(find.text('Rest · 01:00'), findsOneWidget);
+    expect(find.text('1:00'), findsOneWidget);
     await t.tap(find.text('+30s'));
     await t.pump();
-    expect(find.text('Rest · 01:30'), findsOneWidget);
+    expect(find.text('1:30'), findsOneWidget);
   });
 
   testWidgets('check semantics flip from mark to done', (t) async {

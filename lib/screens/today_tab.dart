@@ -242,6 +242,9 @@ class TodayTabState extends State<TodayTab> {
   List<SessionLog> _recentSessions = [];
   bool _sessionSaving = false;
   bool _confirmingFinish = false;
+
+  /// Up-next exercises the user opened to log out of order.
+  final Set<int> _openUpNext = {};
   bool _isLoading = true;
 
   /// Settings > Nutrition: whether workout burn widens today's food budget.
@@ -1818,10 +1821,24 @@ class TodayTabState extends State<TodayTab> {
         else ...[
           _buildExerciseCard(_liveExercises[current], current),
           if (upNext.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            const PvSectionHeader(title: 'Up next'),
-            const SizedBox(height: 8),
-            for (final i in upNext) _buildExerciseCard(_liveExercises[i], i),
+            const SizedBox(height: 2),
+            Semantics(
+              header: true,
+              child: Text(
+                'Up next',
+                style: text.bodyMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0,
+                  color: c.ink,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            for (final i in upNext)
+              _openUpNext.contains(i)
+                  ? _buildExerciseCard(_liveExercises[i], i)
+                  : _buildUpNextCard(_liveExercises[i], i),
           ],
           for (var i = 0; i < _liveExercises.length; i++)
             if (i != current && !upNext.contains(i))
@@ -1846,88 +1863,79 @@ class TodayTabState extends State<TodayTab> {
     final position = n == 0
         ? _sessionTitle
         : '$_sessionTitle · ${_currentExerciseIndex + 1} of $n';
-    final setProgress = _sessionTotalSets == 0
-        ? 0.0
-        : _sessionCompletedSets / _sessionTotalSets;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            if (widget.presentSessionAsRoute)
-              PvIconCircle(
-                key: const ValueKey('minimize-workout'),
-                icon: Icons.keyboard_arrow_down_rounded,
-                semanticLabel: 'Minimize workout',
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            else
-              PvIconCircle(
-                icon: Icons.close_rounded,
-                semanticLabel: 'Leave session',
-                onPressed: _leaveSession,
-              ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    position,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium?.copyWith(color: c.ink),
+    final base = text.bodyMedium!.copyWith(letterSpacing: 0, color: c.ink);
+    return Semantics(
+      // The artboard has no visible set counter; screen readers still get it.
+      value:
+          '$_sessionCompletedSets of $_sessionTotalSets sets · ${DisplayUnits.format(context, _sessionVolumeKg, decimals: 0)}',
+      child: Row(
+        children: [
+          if (widget.presentSessionAsRoute)
+            PvIconCircle(
+              key: const ValueKey('minimize-workout'),
+              icon: Icons.keyboard_arrow_down_rounded,
+              semanticLabel: 'Minimize workout',
+              onPressed: () => Navigator.of(context).pop(),
+            )
+          else
+            PvIconCircle(
+              icon: Icons.close_rounded,
+              semanticLabel: 'Leave session',
+              onPressed: _leaveSession,
+            ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  position,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: base.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: c.muted,
                   ),
-                  Semantics(
-                    label: 'Elapsed $_elapsedLabel',
-                    excludeSemantics: true,
-                    child: Text(
-                      _elapsedLabel,
-                      style: text.headlineSmall?.copyWith(
-                        color: c.ink,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                ),
+                Semantics(
+                  label: 'Elapsed $_elapsedLabel',
+                  excludeSemantics: true,
+                  child: Text(
+                    _elapsedLabel,
+                    style: base.copyWith(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.56,
+                      height: 1.2,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                ],
-              ),
-            ),
-            PopupMenuButton<String>(
-              tooltip: 'Workout options',
-              onSelected: (v) {
-                if (v == 'discard') _leaveSession();
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: 'discard',
-                  child: Text('Discard workout'),
                 ),
               ],
             ),
-            if (!widget.presentSessionAsRoute)
-              PvPillButton(
-                label: 'Finish',
-                height: 44,
-                onPressed: _confirmFinishSession,
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Text(
-          '$_sessionCompletedSets of $_sessionTotalSets sets · ${DisplayUnits.format(context, _sessionVolumeKg, decimals: 0)}',
-          style: text.bodyMedium?.copyWith(color: c.muted),
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: setProgress,
-            minHeight: 6,
-            color: c.primary,
-            backgroundColor: c.track,
           ),
-        ),
-      ],
+          PopupMenuButton<String>(
+            tooltip: 'Workout options',
+            onSelected: (v) {
+              if (v == 'discard') _leaveSession();
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'discard',
+                child: Text('Discard workout'),
+              ),
+            ],
+          ),
+          if (!widget.presentSessionAsRoute)
+            PvPillButton(
+              label: 'Finish',
+              height: 44,
+              labelSize: 14,
+              onPressed: _confirmFinishSession,
+            ),
+        ],
+      ),
     );
   }
 
@@ -2029,74 +2037,96 @@ class TodayTabState extends State<TodayTab> {
     final progress = _restTotalSeconds <= 0
         ? 0.0
         : (_restSeconds / _restTotalSeconds).clamp(0.0, 1.0);
-    final next = _liveExercises
-        .where((e) => e.completedCount < e.sets.length)
-        .firstOrNull;
+    final onInk = c.card;
+    final base = text.bodyMedium!.copyWith(letterSpacing: 0, color: onInk);
+    // Workout.dc.html: ink card, radius 24, 14/16 padding, 170dp glow at
+    // right -40 / top -50, 58dp ring (stroke 6, #FF8A4C on white .2).
     return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Stack(
-        children: [
-          Positioned.fill(child: ColoredBox(color: c.ink)),
-          const Positioned.fill(
-            child: PvSunsetGlow(
-              size: Size(180, 120),
-              alignment: Alignment.bottomRight,
-              offset: Offset(50, 50),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                PvRing(
-                  fraction: progress,
-                  size: 64,
-                  stroke: 6,
-                  color: c.warm,
-                  track: c.card.withValues(alpha: .2),
-                  child: Icon(Icons.timer_outlined, color: c.card),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Rest · $_restLabel',
-                        style: text.titleLarge?.copyWith(
-                          color: c.card,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      Text(
-                        next == null
-                            ? 'All planned sets complete'
-                            : 'Next: ${next.name}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall?.copyWith(
-                          color: c.card.withValues(alpha: .8),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _RestButton(
-                            label: '+30s',
-                            onPressed: () => _adjustRest(30),
-                          ),
-                          _RestButton(label: 'Skip', onPressed: _skipRest),
-                        ],
-                      ),
-                    ],
+      borderRadius: BorderRadius.circular(24),
+      child: ColoredBox(
+        color: c.ink,
+        child: Stack(
+          children: [
+            Positioned(
+              right: -40,
+              top: -50,
+              width: 170,
+              height: 170,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Color.lerp(c.glowStart, c.glowMid, .25)!,
+                        c.glowEnd.withValues(alpha: .5),
+                        c.glowEnd.withValues(alpha: 0),
+                      ],
+                      stops: const [0, .45, .7],
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  PvRing(
+                    fraction: progress,
+                    size: 58,
+                    stroke: 6,
+                    color: Color.lerp(c.glowStart, c.glowMid, .6),
+                    track: onInk.withValues(alpha: .2),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Semantics(
+                      liveRegion: true,
+                      label: 'Rest $_restLabel',
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Rest',
+                            style: base.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: onInk.withValues(alpha: .8),
+                            ),
+                          ),
+                          Text(
+                            _restLabel,
+                            style: base.copyWith(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  _RestButton(
+                    label: '+30s',
+                    onPressed: () => _adjustRest(30),
+                  ),
+                  const SizedBox(width: 14),
+                  _RestButton(
+                    label: 'Skip',
+                    solid: true,
+                    onPressed: _skipRest,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2136,7 +2166,6 @@ class TodayTabState extends State<TodayTab> {
     final target = ex.muscleGroup.isEmpty
         ? 'Target ${ex.targetLabel}'
         : '${ex.muscleGroup} · target ${ex.targetLabel}';
-    final header = text.labelSmall?.copyWith(color: c.muted);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: PvCard(
@@ -2157,7 +2186,7 @@ class TodayTabState extends State<TodayTab> {
                       onTap: () => _openVideo(ex),
                       child: PvExerciseCover(
                         exerciseName: ex.name,
-                        size: 64,
+                        size: 56,
                         radius: 18,
                         showPlay: true,
                         toneIndex: exerciseIndex,
@@ -2172,12 +2201,21 @@ class TodayTabState extends State<TodayTab> {
                     children: [
                       Text(
                         ex.name,
-                        style: text.titleMedium?.copyWith(color: c.ink),
+                        style: text.bodyMedium?.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0,
+                          color: c.ink,
+                        ),
                       ),
-                      const SizedBox(height: 2),
                       Text(
                         target,
-                        style: text.bodySmall?.copyWith(color: c.muted),
+                        style: text.bodySmall?.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0,
+                          color: c.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -2185,41 +2223,18 @@ class TodayTabState extends State<TodayTab> {
               ],
             ),
             const SizedBox(height: 12),
-            ExcludeSemantics(
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: PvSetRow.setWidth,
-                    child: Text('Set', textAlign: TextAlign.center, style: header),
-                  ),
-                  Expanded(flex: 5, child: Text('Last time', style: header)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 4,
-                    child: Text(
-                      DisplayUnits.unit,
-                      textAlign: TextAlign.center,
-                      style: header,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 4,
-                    child: Text('Reps', textAlign: TextAlign.center, style: header),
-                  ),
-                  const SizedBox(width: PvSetRow.checkWidth),
-                ],
-              ),
-            ),
+            PvSetRow.header(context, unit: DisplayUnits.unit),
+            const SizedBox(height: 2),
             for (var i = 0; i < ex.sets.length; i++)
               _buildSetRow(ex, exerciseIndex, i, ex.sets[i]),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: c.primary),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Add set'),
-                onPressed: () {
+            const SizedBox(height: 10),
+            // Full-width 40dp track bar, radius 14, primary 13px w800.
+            Material(
+              color: c.track,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
                   final last = ex.sets.lastOrNull;
                   setState(
                     () => ex.sets.add(
@@ -2230,6 +2245,74 @@ class TodayTabState extends State<TodayTab> {
                     ),
                   );
                 },
+                child: SizedBox(
+                  height: 48,
+                  child: Center(
+                    child: Text(
+                      '+ Add set',
+                      style: text.bodyMedium?.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0,
+                        color: c.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Up next: compact white card (radius 22, padding 10) with a 48dp cover
+  /// (radius 16), 14px w700 name and the sets × reps target. Tap to log it.
+  Widget _buildUpNextCard(_LiveExercise ex, int exerciseIndex) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: PvCard(
+        radius: 22,
+        padding: const EdgeInsets.all(10),
+        semanticLabel: '${ex.name}, ${ex.sets.length} × ${ex.targetLabel}',
+        onTap: () => setState(() => _openUpNext.add(exerciseIndex)),
+        child: Row(
+          children: [
+            PvExerciseCover(
+              exerciseName: ex.name,
+              size: 48,
+              radius: 16,
+              toneIndex: exerciseIndex,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ex.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0,
+                      color: c.ink,
+                    ),
+                  ),
+                  Text(
+                    '${ex.sets.length} × ${ex.targetLabel}',
+                    style: text.bodySmall?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
+                      color: c.muted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -2268,7 +2351,7 @@ class TodayTabState extends State<TodayTab> {
   );
 
   String get _restLabel =>
-      '${(_restSeconds ~/ 60).toString().padLeft(2, '0')}:${(_restSeconds % 60).toString().padLeft(2, '0')}';
+      '${_restSeconds ~/ 60}:${(_restSeconds % 60).toString().padLeft(2, '0')}';
 
   void _adjustRest(int delta) {
     final end = _restEndsAt;
@@ -2321,12 +2404,18 @@ class TodayTabState extends State<TodayTab> {
   }
 }
 
-/// Small light-on-ink pill inside the rest card.
+/// 36dp pill inside the rest card: white .16 (`+30s`, w700) or solid white
+/// with ink text (`Skip`, w800), 13px, 14dp side padding.
 class _RestButton extends StatelessWidget {
-  const _RestButton({required this.label, required this.onPressed});
+  const _RestButton({
+    required this.label,
+    required this.onPressed,
+    this.solid = false,
+  });
 
   final String label;
   final VoidCallback onPressed;
+  final bool solid;
 
   @override
   Widget build(BuildContext context) {
@@ -2335,22 +2424,38 @@ class _RestButton extends StatelessWidget {
       button: true,
       label: label == '+30s' ? 'Add 30 seconds' : 'Skip rest',
       excludeSemantics: true,
-      child: Material(
-        color: c.card.withValues(alpha: .16),
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40, minWidth: 64),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: c.card,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        // 48dp tap target around the 36dp pill.
+        child: SizedBox(
+          height: 48,
+          child: Center(
+            child: Material(
+              color: solid ? c.card : c.card.withValues(alpha: .16),
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onPressed,
+                child: SizedBox(
+                  height: 36,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        label,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(
+                              fontSize: 13,
+                              fontWeight: solid
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
+                              letterSpacing: 0,
+                              color: solid ? c.ink : c.card,
+                            ),
+                      ),
+                    ),
                   ),
                 ),
               ),

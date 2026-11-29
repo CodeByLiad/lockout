@@ -36,9 +36,43 @@ class PvSetRow extends StatefulWidget {
   final VoidCallback? onDelete;
   final Key? completionKey;
 
-  /// Column widths shared with the table header.
-  static const double setWidth = 36;
-  static const double checkWidth = 48;
+  /// Workout.dc.html `.row` grid: `28px 1fr 70px 56px 40px`, gap 8.
+  static const double setWidth = 28;
+  static const double weightWidth = 70;
+  static const double repsWidth = 56;
+  static const double checkWidth = 40;
+  static const double gap = 8;
+
+  /// The table header: Set / Last time / unit / Reps, 11px w700 muted.
+  static Widget header(BuildContext context, {required String unit}) {
+    final c = LockoutColors.of(context);
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0,
+      color: c.muted,
+    );
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          SizedBox(width: setWidth, child: Text('Set', style: style)),
+          const SizedBox(width: gap),
+          Expanded(child: Text('Last time', style: style)),
+          const SizedBox(width: gap),
+          SizedBox(
+            width: weightWidth,
+            child: Text(unit, textAlign: TextAlign.center, style: style),
+          ),
+          const SizedBox(width: gap),
+          SizedBox(
+            width: repsWidth,
+            child: Text('Reps', textAlign: TextAlign.center, style: style),
+          ),
+          const SizedBox(width: gap + checkWidth),
+        ],
+      ),
+    );
+  }
 
   @override
   State<PvSetRow> createState() => _PvSetRowState();
@@ -74,47 +108,23 @@ class _PvSetRowState extends State<PvSetRow> {
     return true;
   }
 
-  Widget _field({
-    required TextEditingController controller,
-    required String label,
-    required TextInputType keyboard,
-    required ValueChanged<String> onChanged,
-  }) {
-    final c = LockoutColors.of(context);
-    final text = Theme.of(context).textTheme;
-    OutlineInputBorder border(BorderSide side) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: side,
-        );
-    return TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      textAlign: TextAlign.center,
-      style: text.titleSmall?.copyWith(
-        color: c.ink,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: c.track,
-        hintText: label,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-        border: border(BorderSide.none),
-        enabledBorder: border(BorderSide.none),
-        focusedBorder: border(BorderSide(color: c.primary, width: 2)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = LockoutColors.of(context);
     final theme = Theme.of(context);
     final done = widget.completed;
+    final cell = theme.textTheme.bodyMedium!.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0,
+      color: c.ink,
+    );
+    final value = cell.copyWith(
+      fontWeight: FontWeight.w800,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -135,33 +145,32 @@ class _PvSetRowState extends State<PvSetRow> {
                   ],
                   child: SizedBox(
                     height: 48,
-                    child: Center(
-                      child: Text(
-                        '${widget.index}',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: c.ink,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('${widget.index}', style: cell),
                     ),
                   ),
                 ),
               ),
+              const SizedBox(width: PvSetRow.gap),
               Expanded(
-                flex: 5,
                 child: Text(
                   widget.lastTime.isEmpty ? '-' : widget.lastTime,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: c.muted),
+                  style: cell.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: c.muted,
+                  ),
                 ),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                flex: 4,
-                child: _field(
+              const SizedBox(width: PvSetRow.gap),
+              SizedBox(
+                width: PvSetRow.weightWidth,
+                child: _SetInput(
                   controller: _weight,
                   label: DisplayUnits.unit,
+                  style: value,
                   keyboard: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -173,12 +182,13 @@ class _PvSetRowState extends State<PvSetRow> {
                   },
                 ),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                flex: 4,
-                child: _field(
+              const SizedBox(width: PvSetRow.gap),
+              SizedBox(
+                width: PvSetRow.repsWidth,
+                child: _SetInput(
                   controller: _reps,
                   label: 'Reps',
+                  style: value,
                   keyboard: TextInputType.number,
                   onChanged: (value) {
                     final number = int.tryParse(value);
@@ -186,6 +196,7 @@ class _PvSetRowState extends State<PvSetRow> {
                   },
                 ),
               ),
+              const SizedBox(width: PvSetRow.gap),
               SizedBox(
                 width: PvSetRow.checkWidth,
                 child: Semantics(
@@ -207,14 +218,18 @@ class _PvSetRowState extends State<PvSetRow> {
                     child: SizedBox(
                       height: 48,
                       child: Center(
+                        // `.ck`: 38dp rounded square, radius 12; green with a
+                        // white check once done.
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 200),
                           curve: Curves.easeOut,
-                          width: 32,
-                          height: 32,
+                          width: 38,
+                          height: 38,
                           decoration: BoxDecoration(
                             color: done ? c.success : c.track,
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             Icons.check_rounded,
@@ -231,14 +246,99 @@ class _PvSetRowState extends State<PvSetRow> {
           ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4, left: PvSetRow.setWidth),
+              padding: const EdgeInsets.only(
+                top: 4,
+                left: PvSetRow.setWidth + PvSetRow.gap,
+              ),
               child: Text(
                 _error!,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.error),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// `.in`: 38dp track-filled cell, radius 12, centred w800 value. Focused, it
+/// turns primary-soft with primary text and a 2dp primary ring.
+class _SetInput extends StatefulWidget {
+  const _SetInput({
+    required this.controller,
+    required this.label,
+    required this.keyboard,
+    required this.onChanged,
+    required this.style,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final TextInputType keyboard;
+  final ValueChanged<String> onChanged;
+  final TextStyle style;
+
+  @override
+  State<_SetInput> createState() => _SetInputState();
+}
+
+class _SetInputState extends State<_SetInput> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _focus
+      ..removeListener(_refresh)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final focused = _focus.hasFocus;
+    return Container(
+      height: 38,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: focused ? c.primarySoft : c.track,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: focused ? c.primary : c.primary.withValues(alpha: 0),
+          width: 2,
+        ),
+      ),
+      child: TextField(
+        controller: widget.controller,
+        focusNode: _focus,
+        keyboardType: widget.keyboard,
+        textAlign: TextAlign.center,
+        style: widget.style.copyWith(color: focused ? c.primary : c.ink),
+        cursorColor: c.primary,
+        onChanged: widget.onChanged,
+        decoration: InputDecoration(
+          isDense: true,
+          filled: false,
+          hintText: widget.label,
+          hintStyle: widget.style.copyWith(color: c.muted),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 2),
+          constraints: const BoxConstraints(minHeight: 0),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+        ),
       ),
     );
   }
