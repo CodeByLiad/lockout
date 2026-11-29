@@ -116,8 +116,9 @@ void main() {
       );
       await db.setActiveRoutine('r');
       await pumpPage(t, RoutinesTab());
-      expect(find.byType(NvWeekStrip), findsOneWidget);
-      expect(find.text('1 day in your plan'), findsOneWidget);
+      expect(find.text('Mon'), findsOneWidget);
+      expect(find.text('Rest'), findsNWidgets(6));
+      expect(find.text('Done'), findsNothing);
     },
   );
   testWidgets('progress chart changes its aggregation with the period', (
