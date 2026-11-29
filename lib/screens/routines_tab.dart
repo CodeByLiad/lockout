@@ -341,30 +341,27 @@ class RoutinesTabState extends State<RoutinesTab> {
             24 + PvNavBar.reservedHeight,
           ),
           children: [
+            // Artboard header: title and an ink "New plan" pill only.
             Row(
               children: [
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text('Training', style: text.headlineMedium),
+                    child: Text(
+                      'Training',
+                      style: text.headlineLarge!.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.9,
+                        color: c.ink,
+                      ),
+                    ),
                   ),
                 ),
-                PvIconCircle(
-                  key: const ValueKey('open-settings'),
-                  icon: Icons.settings_outlined,
-                  semanticLabel: 'Settings',
-                  onPressed: widget.onOpenSettings,
-                ),
-                const SizedBox(width: 8),
-                PvPillButton(
-                  label: 'New plan',
-                  icon: Icons.add_rounded,
-                  height: 44,
-                  onPressed: () => _openBuilder(),
-                ),
+                _NewPlanPill(onPressed: () => _openBuilder()),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             if (_routines.isEmpty)
               PvCard(
                 padding: const EdgeInsets.all(24),
@@ -389,7 +386,7 @@ class RoutinesTabState extends State<RoutinesTab> {
               ),
             if (active != null) ...[
               _hero(active, activeDays, selected),
-              const SizedBox(height: 24),
+              const SizedBox(height: 18),
               if (selected != null)
                 ..._dayDetail(active, selected)
               else
@@ -456,6 +453,8 @@ class RoutinesTabState extends State<RoutinesTab> {
     final weekday = active.schedulingMode == SchedulingMode.weekday;
     final today = _todayTag();
 
+    // Artboard .day: 38x46, radius 16, 11px w700, label over a "●" marker
+    // (training) or a dimmed "Rest". Today is white with primary text.
     Widget chip({
       required String label,
       String? sub,
@@ -467,46 +466,51 @@ class RoutinesTabState extends State<RoutinesTab> {
     }) {
       final fill = isToday
           ? c.card
-          : c.onPrimary.withValues(alpha: training ? 0.22 : 0.08);
+          : c.onPrimary.withValues(alpha: training ? 0.28 : 0.14);
       final fg = isToday ? c.primary : c.onPrimary;
+      final style = text.labelSmall!.copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
+        color: fg,
+      );
+      final radius = BorderRadius.circular(isSelected && !isToday ? 12 : 16);
       return Semantics(
         button: onTap != null,
         selected: isSelected,
         label: semantic,
         excludeSemantics: true,
-        child: Opacity(
-          opacity: training || isToday ? 1 : 0.6,
+        child: SizedBox(
+          width: 38,
+          height: 46,
           child: Material(
             color: fill,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(isSelected ? 14 : 22),
-              side: isSelected
-                  ? BorderSide(color: c.onPrimary, width: 2)
+              borderRadius: radius,
+              side: isSelected && !isToday
+                  ? BorderSide(color: c.onPrimary, width: 1.5)
                   : BorderSide.none,
             ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: radius,
               onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 56),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 2,
-                    vertical: 8,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(label,
-                            style: text.labelLarge!.copyWith(color: fg)),
-                        if (sub != null)
-                          Text(sub,
-                              style: text.labelSmall!.copyWith(color: fg)),
-                      ],
-                    ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label, style: style),
+                      const SizedBox(height: 2),
+                      if (sub != null)
+                        Opacity(
+                          opacity: 0.7,
+                          child: Text(sub, style: style),
+                        )
+                      else
+                        ExcludeSemantics(child: Text('●', style: style)),
+                    ],
                   ),
                 ),
               ),
@@ -550,55 +554,81 @@ class RoutinesTabState extends State<RoutinesTab> {
           ),
     ];
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: ColoredBox(
-        color: c.primary,
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: PvSunsetGlow(
-                size: Size(220, 220),
-                alignment: Alignment.topRight,
+    final onP = c.onPrimary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: c.primary.withValues(alpha: 0.35),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: ColoredBox(
+          color: c.primary,
+          child: Stack(
+            children: [
+              // Artboard: 220px glow at right:-70px, top:-80px.
+              const Positioned.fill(
+                child: PvSunsetGlow(
+                  size: Size(220, 220),
+                  alignment: Alignment.topRight,
+                  offset: Offset(70, -80),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Active plan',
-                    style: text.labelMedium!.copyWith(color: c.onPrimary),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    active.name,
-                    style: text.headlineSmall!.copyWith(color: c.onPrimary),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '$trainingDays training ${trainingDays == 1 ? 'day' : 'days'} · $exerciseCount ${exerciseCount == 1 ? 'exercise' : 'exercises'}',
-                    style: text.bodyMedium!.copyWith(color: c.onPrimary),
-                  ),
-                  const SizedBox(height: 16),
-                  // A week always fits one row: seven equal slots whose
-                  // labels scale down rather than wrap a day onto a new line.
-                  if (weekday)
-                    Row(
-                      children: [
-                        for (var i = 0; i < chips.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 6),
-                          Expanded(child: chips[i]),
-                        ],
-                      ],
-                    )
-                  else
-                    Wrap(spacing: 6, runSpacing: 6, children: chips),
-                ],
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Active plan',
+                      style: text.labelSmall!.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: onP.withValues(alpha: 0.9),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 250),
+                      child: Text(
+                        active.name,
+                        style: text.headlineMedium!.copyWith(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.44,
+                          color: onP,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '$trainingDays training ${trainingDays == 1 ? 'day' : 'days'} · $exerciseCount ${exerciseCount == 1 ? 'exercise' : 'exercises'}',
+                      style: text.bodySmall!.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: onP.withValues(alpha: 0.9),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    // A week always fits one row, spread edge to edge.
+                    if (weekday)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: chips,
+                      )
+                    else
+                      Wrap(spacing: 6, runSpacing: 6, children: chips),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -663,12 +693,38 @@ class RoutinesTabState extends State<RoutinesTab> {
         );
 
     return [
-      PvSectionHeader(
-        title: '$label · ${day.name}',
-        actionLabel: 'Edit plan',
-        onAction: () => _openBuilder(routineId: routine.id),
+      // Artboard: 18px w700 title, 13px w700 primary "Edit plan" link.
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                '$label · ${day.name}',
+                style: text.titleMedium!.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: c.ink,
+                ),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => _openBuilder(routineId: routine.id),
+            style: TextButton.styleFrom(
+              foregroundColor: c.primary,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              textStyle: text.labelMedium!.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: const Text('Edit plan'),
+          ),
+        ],
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 6),
       if (day.isRestDay)
         PvCard(
           child: Column(
@@ -781,7 +837,10 @@ class RoutinesTabState extends State<RoutinesTab> {
     final reps = ex.targetRepsMin == ex.targetRepsMax
         ? '${ex.targetRepsMin}'
         : '${ex.targetRepsMin}–${ex.targetRepsMax}';
+    // Artboard row: card radius 24, padding 10, 72dp cover, rest in 18px
+    // w800 primary with a small muted "rest", 34dp outlined arrow circle.
     return PvCard(
+      radius: 24,
       padding: const EdgeInsets.all(10),
       child: Row(
         children: [
@@ -792,8 +851,8 @@ class RoutinesTabState extends State<RoutinesTab> {
               onTap: () => _openPlayer(ex),
               child: PvExerciseCover(
                 exerciseName: ex.name,
-                size: 64,
-                radius: 18,
+                size: 72,
+                radius: 20,
                 showPlay: true,
                 toneIndex: i,
               ),
@@ -804,31 +863,78 @@ class RoutinesTabState extends State<RoutinesTab> {
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () => _refreshAfter(() => _openExerciseSheet(ex)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(ex.name, style: text.titleSmall),
-                    Text(
-                      '${group.isEmpty ? '' : '$group · '}${ex.targetSets} × $reps',
-                      style: text.bodySmall!.copyWith(color: c.muted),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ex.name,
+                    style: text.titleSmall!.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: c.ink,
                     ),
-                    Text(
-                      '${ex.restDefaultS}s rest',
-                      style: text.bodySmall!.copyWith(color: c.primary),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${group.isEmpty ? '' : '$group · '}${ex.targetSets} × $reps',
+                    style: text.bodySmall!.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: c.muted,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text.rich(
+                    TextSpan(
+                      text: '${ex.restDefaultS}s',
+                      style: text.titleMedium!.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: c.primary,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: ' rest',
+                          style: text.labelSmall!.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: c.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          PvIconCircle(
-            icon: Icons.arrow_forward_rounded,
-            semanticLabel: 'Edit ${ex.name}',
-            size: 40,
-            background: c.track,
-            onPressed: () => _refreshAfter(() => _openExerciseSheet(ex)),
+          Semantics(
+            button: true,
+            label: 'Edit ${ex.name}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _refreshAfter(() => _openExerciseSheet(ex)),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: c.primary.withValues(alpha: 0.22),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Icon(Icons.north_east_rounded,
+                        size: 14, color: c.ink),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -879,6 +985,56 @@ class RoutinesTabState extends State<RoutinesTab> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Artboard "New plan": 44dp ink stadium, 18dp plus, 14px w700 label.
+class _NewPlanPill extends StatelessWidget {
+  const _NewPlanPill({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'New plan',
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 48,
+        child: Center(
+          child: Material(
+            color: c.ink,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add_rounded, size: 18, color: c.card),
+                    const SizedBox(width: 6),
+                    Text(
+                      'New plan',
+                      style: text.labelLarge!.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: c.card,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
