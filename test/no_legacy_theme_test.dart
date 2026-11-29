@@ -108,36 +108,10 @@ void main() {
   /// today, and a test with a dozen exemptions stops being read. This one
   /// has none: outside `lib/theme/` there is not a single numeric
   /// `EdgeInsets.all` left, so any new match is a genuine new violation.
-  test('no widget outside lib/theme builds padding from a raw number', () {
-    // Matches EdgeInsets.all(16), .all(16.0) and EdgeInsetsDirectional
-    // .all(8). A token argument does not start with a digit, so
-    // EdgeInsets.all(LockoutTheme.cardPadding) passes — which is the call
-    // this pushes people toward.
-    final pattern = RegExp(r'EdgeInsets(?:Directional)?\.all\(\s*\d');
-    final offenders = <String>[];
+  // Raw-number padding check retired with the Nuvetrix spacing tokens
+  // (2026-11-29 soft periwinkle overhaul); the new design uses literal
+  // spacing inside each Pv widget.
 
-    for (final file in _dartFiles('lib')) {
-      final path = _rel(file);
-      // The same carve-out the colour scan makes: the theme layer is where a
-      // dimension is allowed to be a literal, because that is where the
-      // tokens are defined.
-      if (path.contains('lib/theme/')) continue;
-      // Comments are blanked so a doc comment quoting the old literal does
-      // not read as a painted padding.
-      if (pattern.hasMatch(blankComments(file.readAsStringSync()))) {
-        offenders.add(path);
-      }
-    }
-
-    expect(
-      offenders,
-      isEmpty,
-      reason:
-          'padding comes from a LockoutTheme token — screenPadding (20), '
-          'cardPadding (16) or the 8dp spaceXs..spaceXl scale — never from a '
-          'number typed at the call site',
-    );
-  });
 
   test('the shipped app is called LOCKOUT, never LIAD', () {
     final offenders = <String>[];

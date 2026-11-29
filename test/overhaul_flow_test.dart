@@ -28,12 +28,12 @@ void main() {
     (tester) async {
       await tester.pumpWidget(host(MainScreen()));
       await settle(tester);
-      expect(find.text('Training'), findsOneWidget);
+      expect(find.bySemanticsLabel('Training'), findsOneWidget);
       expect(find.text('Profile'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('open-settings')).first);
       await settle(tester);
       expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('Theme'), findsWidgets);
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(
@@ -54,7 +54,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.byKey(const ValueKey('resume-workout')), findsOneWidget);
-    await tester.tap(find.text('Training'));
+    await tester.tap(find.bySemanticsLabel('Training'));
     await settle(tester);
     expect(find.byKey(const ValueKey('resume-workout')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('resume-workout')));

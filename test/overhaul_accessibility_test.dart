@@ -57,14 +57,14 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     for (final label in ['Training', 'Progress', 'Food']) {
-      await tester.tap(find.text(label));
+      await tester.tap(find.bySemanticsLabel(label).first);
       await settle(tester);
       expect(tester.takeException(), isNull, reason: label);
     }
     await tester.tap(find.byKey(const ValueKey('open-settings')).first);
     await settle(tester);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Appearance'));
+    await tester.tap(find.text('Profile & goals').first);
     await settle(tester);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

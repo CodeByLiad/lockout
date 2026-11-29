@@ -56,7 +56,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('set-complete-0-0')));
       await settle(tester);
-      await tester.tap(find.text('Skip rest'));
+      await tester.tap(find.text('Skip'));
       await settle(tester);
       await tester.tap(find.text('Finish workout'));
       await settle(tester);

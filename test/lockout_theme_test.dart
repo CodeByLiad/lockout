@@ -163,7 +163,7 @@ void main() {
     expect(text.headlineSmall!.fontSize, 20);
   });
 
-  testWidgets('numeric() is mono so digits keep their column', (tester) async {
+  testWidgets('numeric() uses tabular figures so digits keep their column', (tester) async {
     late TextStyle style;
     await tester.pumpWidget(MaterialApp(
       theme: _themeFor(darkAppearance),
@@ -175,7 +175,8 @@ void main() {
       ),
     ));
 
-    expect(style.fontFamily, 'JetBrainsMono');
+    expect(style.fontFamily, LockoutTheme.fontFamily);
+    expect(style.fontFeatures, contains(const FontFeature.tabularFigures()));
     expect(style.color, darkAppearance.colors.onSurface);
   });
 

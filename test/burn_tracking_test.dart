@@ -36,7 +36,8 @@ void main() {
   ) async {
     await _seedFinishedWorkoutToday();
     await pumpPage(t, TodayTab());
-    expect(find.textContaining('2300 kcal left'), findsOneWidget);
+    expect(find.text('Calories left'), findsOneWidget);
+    expect(find.text('2300'), findsOneWidget);
     expect(find.textContaining('~300 kcal burned'), findsWidgets);
   });
 
@@ -46,7 +47,7 @@ void main() {
     await _seedFinishedWorkoutToday();
     await BurnService.setCountsInBudget(false);
     await pumpPage(t, TodayTab());
-    expect(find.textContaining('2000 kcal left'), findsOneWidget);
+    expect(find.text('2000'), findsOneWidget);
   });
 
   testWidgets('Food adds the workout burn to the day budget', (t) async {
@@ -121,8 +122,8 @@ void main() {
     await settle(t);
     await t.tap(find.byKey(const ValueKey('set-complete-0-0')));
     await settle(t);
-    if (find.text('Skip rest').evaluate().isNotEmpty) {
-      await t.tap(find.text('Skip rest'));
+    if (find.text('Skip').evaluate().isNotEmpty) {
+      await t.tap(find.text('Skip'));
       await settle(t);
     }
     await t.tap(find.text('Finish workout'));

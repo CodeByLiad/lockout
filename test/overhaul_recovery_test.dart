@@ -45,8 +45,7 @@ void main() {
       ).toMap(),
     );
     await pumpPage(t, TodayTab());
-    expect(find.text('Recovery day'), findsOneWidget);
-    expect(find.text('View training plan'), findsOneWidget);
+    expect(find.text('Rest day'), findsOneWidget);
     expect(find.text('Start a custom workout'), findsOneWidget);
   });
   testWidgets('explicit rest day cannot start stale exercise rows', (t) async {
@@ -72,7 +71,7 @@ void main() {
       ).toMap(),
     );
     await pumpPage(t, TodayTab());
-    expect(find.text('Recovery day'), findsOneWidget);
+    expect(find.text('Rest day'), findsOneWidget);
     expect(find.text('Start workout'), findsNothing);
     expect(find.text('Add exercises'), findsNothing);
   });

@@ -47,17 +47,17 @@ void main() {
     },
   );
   testWidgets(
-    'appearance explains styles and previews the current components',
+    'appearance offers the three theme choices only',
     (t) async {
       await pumpPage(
         t,
         SettingsBody(onSettingsUpdated: () {}, section: 'appearance'),
       );
-      expect(find.text('Live preview'), findsOneWidget);
-      expect(find.text('Rep lime'), findsOneWidget);
-      expect(find.text('Violet'), findsOneWidget);
-      expect(find.text('Soft, balanced color'), findsOneWidget);
-      expect(find.text('Playful contrasting color roles'), findsOneWidget);
+      expect(find.text('System'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
+      expect(find.text('Rep lime'), findsNothing);
+      expect(find.text('Live preview'), findsNothing);
     },
   );
   testWidgets('grouped row forwards press into its icon shape', (t) async {
