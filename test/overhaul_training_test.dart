@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lockout/models/models.dart';
+import 'package:lockout/screens/plan_builder_screen.dart';
 import 'package:lockout/screens/routines_tab.dart';
 import 'package:lockout/services/database_service.dart';
-import 'package:lockout/widgets/house/nv_expressive.dart';
 import 'test_helpers.dart';
 
 void main() {
@@ -13,7 +13,7 @@ void main() {
     DatabaseService.testDatabasePath = inMemoryDatabasePath;
   });
   setUp(() => wipeDatabaseAndReseed(DatabaseService.instance));
-  testWidgets('an empty plan opens its own route and can save its first day', (
+  testWidgets('an empty plan opens the builder and can save its first day', (
     tester,
   ) async {
     await DatabaseService.instance.insertRoutine(
@@ -30,43 +30,24 @@ void main() {
       MaterialApp(theme: lockoutTestTheme(), home: RoutinesTab()),
     );
     await settle(tester);
-    expect(find.text('Your routines'), findsOneWidget);
-    await tester.tap(find.text('My plan').last);
+    expect(find.text('Your plans'), findsOneWidget);
+    await tester.tap(find.text('Edit plan').first);
     await settle(tester);
-    expect(find.text('Your week'), findsOneWidget);
-    await tester.tap(find.text('Add day'));
+    expect(find.byType(PlanBuilderScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Monday'));
     await settle(tester);
-    final name = find.descendant(
-      of: find.byWidgetPredicate((w) => w is NvField && w.label == 'Day name'),
-      matching: find.byType(TextFormField),
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name this day'),
+      'Upper body',
     );
-    await tester.enterText(name, 'Upper body');
-    await tester.ensureVisible(find.text('Create day'));
-    await tester.tap(find.text('Create day'));
+    await tester.tap(find.text('Save plan · 1 day'));
     await settle(tester);
     expect(
       (await DatabaseService.instance.getDaysForRoutine('r')).single['name'],
       'Upper body',
     );
-    expect(find.text('Upper body'), findsOneWidget);
+    expect(find.textContaining('Upper body'), findsWidgets);
     expect(tester.takeException(), isNull);
-  });
-  testWidgets('blank custom routine explains the missing name', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(600, 2400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      MaterialApp(theme: lockoutTestTheme(), home: RoutinesTab()),
-    );
-    await settle(tester);
-    await tester.tap(find.text('Create routine').last);
-    await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('routine-template-blank')));
-    await tester.ensureVisible(find.text('Save routine'));
-    await settle(tester);
-    await tester.tap(find.text('Save routine'));
-    await settle(tester);
-    expect(find.text('Enter a routine name'), findsOneWidget);
-    expect(await DatabaseService.instance.getRoutines(), isEmpty);
   });
   testWidgets('several exercises can be added to a day in one selection', (
     tester,
@@ -94,13 +75,9 @@ void main() {
       MaterialApp(theme: lockoutTestTheme(), home: RoutinesTab()),
     );
     await settle(tester);
-    await tester.tap(find.text('My plan').last);
+    await tester.ensureVisible(find.text('+ Add exercises'));
     await settle(tester);
-    await tester.tap(find.text('Upper body'));
-    await settle(tester);
-    await tester.ensureVisible(find.text('Add exercise'));
-    await settle(tester);
-    await tester.tap(find.text('Add exercise'));
+    await tester.tap(find.text('+ Add exercises'));
     await settle(tester);
     await tester.tap(find.text('Barbell Bench Press'));
     await settle(tester);

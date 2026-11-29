@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lockout/models/models.dart';
+import 'package:lockout/screens/plan_builder_screen.dart';
 import 'package:lockout/screens/routines_tab.dart';
 import 'package:lockout/services/database_service.dart';
 import 'overhaul_test_support.dart';
@@ -46,40 +46,34 @@ Future<void> _seedPlan() async {
 void main() {
   useTestDatabase();
 
-  testWidgets('a plan opens as one builder with its exercises inline', (
+  testWidgets('edit plan opens the one-screen builder with its exercises', (
     t,
   ) async {
     await _seedPlan();
     await pumpPage(t, RoutinesTab());
-    await t.tap(find.text('My plan').last);
+    await t.tap(find.text('Edit plan'));
     await settle(t);
-
-    expect(find.text('Your week'), findsOneWidget);
+    expect(find.byType(PlanBuilderScreen), findsOneWidget);
+    expect(find.text('Edit plan'), findsOneWidget);
     expect(find.text('Bench press'), findsOneWidget);
-    expect(find.text('3 × 8–12 reps · rest 60 s'), findsOneWidget);
-    expect(find.text('Est. time / week'), findsOneWidget);
-    expect(find.textContaining('~5 min'), findsWidgets);
-    expect(find.textContaining('kcal'), findsWidgets);
-    expect(find.byKey(const ValueKey('routine-builder-done')), findsOneWidget);
+    expect(find.text('8–12 reps'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('sets change in place from the builder', (t) async {
+  testWidgets('sets change from the builder and save in place', (t) async {
     await _seedPlan();
     await pumpPage(t, RoutinesTab());
-    await t.tap(find.text('My plan').last);
+    await t.tap(find.text('Edit plan'));
     await settle(t);
-
-    await t.tap(find.byKey(const ValueKey('sets-plus-e')));
+    await t.tap(find.bySemanticsLabel('More sets'));
     await settle(t);
-    expect(find.text('4 × 8–12 reps · rest 60 s'), findsOneWidget);
-    var row = (await DatabaseService.instance.getExercisesForDay('d')).single;
+    await t.tap(find.text('Save plan · 1 day'));
+    await settle(t);
+    final row = (await DatabaseService.instance.getExercisesForDay('d')).single;
+    expect(row['id'], 'e');
     expect(row['target_sets'], 4);
-
-    await t.tap(find.byKey(const ValueKey('sets-minus-e')));
-    await settle(t);
-    row = (await DatabaseService.instance.getExercisesForDay('d')).single;
-    expect(row['target_sets'], 3);
+    expect(find.byType(PlanBuilderScreen), findsNothing);
+    expect(find.text('Chest · 4 × 8–12'), findsOneWidget);
   });
 
   testWidgets('changing sets keeps exercises in place on old data', (
@@ -99,10 +93,11 @@ void main() {
       ).toMap(),
     );
     await pumpPage(t, RoutinesTab());
-    await t.tap(find.text('My plan').last);
+    await t.tap(find.text('Edit plan'));
     await settle(t);
-
-    await t.tap(find.byKey(const ValueKey('sets-plus-e')));
+    await t.tap(find.bySemanticsLabel('More sets').first);
+    await settle(t);
+    await t.tap(find.text('Save plan · 1 day'));
     await settle(t);
     final rows = await DatabaseService.instance.getExercisesForDay('d');
     expect(rows.map((r) => r['id']), ['e', 'f']);
@@ -129,18 +124,19 @@ void main() {
     expect(rows.first['target_reps_max'], 15);
   });
 
-  testWidgets('creating a routine lands in its builder', (t) async {
+  testWidgets('new plan opens an empty builder and saves a template', (
+    t,
+  ) async {
     await pumpPage(t, RoutinesTab());
-    await press(t, 'Create routine');
-    await t.tap(find.byKey(const ValueKey('routine-template-ppl')));
+    await t.tap(find.text('New plan'));
     await settle(t);
-    await t.ensureVisible(find.text('Save routine'));
+    expect(find.text('New plan'), findsWidgets);
+    await t.tap(find.text('Push / Pull / Legs'));
     await settle(t);
-    await t.tap(find.text('Save routine'));
-    await settle(t, maxPumps: 40);
-
-    expect(find.text('Your week'), findsOneWidget);
-    expect(find.byKey(const ValueKey('routine-builder-done')), findsOneWidget);
+    final save = find.textContaining('Save plan · ');
+    await t.tap(save);
+    await settle(t);
+    expect(find.byType(PlanBuilderScreen), findsNothing);
     expect(await DatabaseService.instance.getRoutines(), hasLength(1));
     expect(t.takeException(), isNull);
   });
