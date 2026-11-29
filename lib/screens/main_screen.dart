@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../services/display_units.dart';
 
 import '../services/database_service.dart';
+import '../theme/lockout_colors.dart';
 import '../widgets/house/nv_app_navigation.dart';
-import '../widgets/house/nv_button.dart';
-import '../widgets/house/nv_expressive.dart';
+import '../widgets/pv/pv_buttons.dart';
+import '../widgets/pv/pv_card.dart';
+import '../widgets/pv/pv_nav_bar.dart';
 import 'food_tab.dart';
 import 'progress_tab.dart';
 import 'routines_tab.dart';
@@ -32,6 +34,23 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     _loadSettings();
+  }
+
+  // The floating bar has a fixed footprint, so the undo banner's clearance is
+  // that footprint plus the device's bottom safe area.
+  void _reportNavHeight(Duration _) {
+    if (!mounted) return;
+    final height =
+        PvNavBar.reservedHeight + MediaQuery.viewPaddingOf(context).bottom;
+    if (NvAppNavigation.lastRenderedHeight.value != height) {
+      NvAppNavigation.lastRenderedHeight.value = height;
+    }
+  }
+
+  @override
+  void dispose() {
+    NvAppNavigation.lastRenderedHeight.value = 0.0;
+    super.dispose();
   }
 
   Future<void> _loadSettings() async {
@@ -97,6 +116,7 @@ class _MainScreenState extends State<MainScreen> {
     if (!_loaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    WidgetsBinding.instance.addPostFrameCallback(_reportNavHeight);
     final tabs = NvAppNavigation.visibleTabs(foodTabEnabled: _foodEnabled);
     final index = tabs.indexWhere((t) => t.id == _selected);
     final screens = <Widget>[
@@ -130,51 +150,73 @@ class _MainScreenState extends State<MainScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        body: IndexedStack(
-          index: index < 0 ? 0 : index,
+        backgroundColor: LockoutColors.of(context).canvas,
+        body: Stack(
           children: [
-            for (var i = 0; i < screens.length; i++)
-              TickerMode(enabled: i == index, child: screens[i]),
+            Positioned.fill(
+              child: IndexedStack(
+                index: index < 0 ? 0 : index,
+                children: [
+                  for (var i = 0; i < screens.length; i++)
+                    TickerMode(enabled: i == index, child: screens[i]),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ValueListenableBuilder<bool>(
+                valueListenable: SettingsBody.importInFlight,
+                builder: (context, busy, _) => AbsorbPointer(
+                  absorbing: busy,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_workoutActive) _resumeStrip(context),
+                      PvNavBar(
+                        tabs: tabs,
+                        currentIndex: index < 0 ? 0 : index,
+                        onTap: (i) => _go(tabs[i].id),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
-        bottomNavigationBar: ValueListenableBuilder<bool>(
-          valueListenable: SettingsBody.importInFlight,
-          builder: (context, busy, _) => AbsorbPointer(
-            absorbing: busy,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_workoutActive)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: NvSurface(
-                      tone: NvTone.secondary,
-                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.fitness_center_rounded),
-                          const SizedBox(width: 12),
-                          const Expanded(child: Text('Workout in progress')),
-                          NvButton(
-                            key: const ValueKey('resume-workout'),
-                            variant: NvButtonVariant.filled,
-                            label: 'Resume',
-                            onPressed: () =>
-                                _today.currentState?.resumeSession(),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                NvAppNavigation(
-                  currentIndex: index < 0 ? 0 : index,
-                  foodTabEnabled: _foodEnabled,
-                  onTap: (i) => _go(tabs[i].id),
-                ),
-              ],
+      ),
+    );
+  }
+
+  Widget _resumeStrip(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+      child: PvCard(
+        color: c.ink,
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
+        child: Row(
+          children: [
+            Icon(Icons.fitness_center_rounded, color: c.card, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Workout in progress',
+                style: text.titleSmall!.copyWith(color: c.card),
+              ),
             ),
-          ),
+            PvPillButton(
+              key: const ValueKey('resume-workout'),
+              label: 'Resume',
+              tone: PvPillTone.primary,
+              height: 48,
+              onPressed: () => _today.currentState?.resumeSession(),
+            ),
+          ],
         ),
       ),
     );

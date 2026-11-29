@@ -8,7 +8,7 @@ import 'package:lockout/widgets/sheet_scaffold.dart';
 import 'test_helpers.dart';
 
 ThemeData _theme([TestAppearance scheme = darkAppearance]) =>
-    LockoutTheme.build(colors: scheme.colors, semantics: scheme.semantics);
+    LockoutTheme.legacy(colors: scheme.colors, semantics: scheme.semantics);
 
 Widget _host(Widget child, {TestAppearance scheme = darkAppearance}) =>
     MaterialApp(theme: _theme(scheme), home: Scaffold(body: child));

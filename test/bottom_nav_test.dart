@@ -6,7 +6,7 @@ import 'package:lockout/widgets/house/nv_navigation_bar.dart';
 
 import 'test_helpers.dart';
 
-ThemeData _theme() => LockoutTheme.build(
+ThemeData _theme() => LockoutTheme.legacy(
   colors: darkAppearance.colors,
   semantics: darkAppearance.semantics,
 );

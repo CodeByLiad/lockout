@@ -412,7 +412,7 @@ void main() {
       // reviewed once with all of them defined and none of them reaching a
       // component theme, and this assertion passed. It now checks the
       // resolver rather than the token.
-      final theme = LockoutTheme.build(
+      final theme = LockoutTheme.legacy(
         colors: _darkLime,
         semantics: LockoutPalette.semanticsFor(
           Brightness.dark,
@@ -498,7 +498,7 @@ void main() {
     // the only way to catch a framework default overriding the theme — the
     // way SegmentedButton discards the segment shape it is given.
     Widget host(Widget child) => MaterialApp(
-      theme: LockoutTheme.build(
+      theme: LockoutTheme.legacy(
         colors: _darkLime,
         semantics: LockoutPalette.semanticsFor(
           Brightness.dark,

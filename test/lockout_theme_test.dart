@@ -7,7 +7,7 @@ import 'test_helpers.dart';
 
 
 ThemeData _themeFor(TestAppearance scheme) =>
-    LockoutTheme.build(colors: scheme.colors, semantics: scheme.semantics);
+    LockoutTheme.legacy(colors: scheme.colors, semantics: scheme.semantics);
 
 double _radiusOf(ShapeBorder? shape) {
   final rounded = shape as RoundedRectangleBorder;

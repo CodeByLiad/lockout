@@ -11,7 +11,8 @@ import 'package:lockout/screens/routines_tab.dart';
 import 'package:lockout/screens/settings_screen.dart';
 import 'package:lockout/screens/today_tab.dart';
 import 'package:lockout/services/database_service.dart';
-import 'package:lockout/widgets/bottom_nav.dart';
+import 'package:lockout/widgets/house/nv_app_navigation.dart';
+import 'package:lockout/widgets/pv/pv_nav_bar.dart';
 
 import 'test_helpers.dart';
 
@@ -62,7 +63,7 @@ void main() {
       );
       await _settle(tester);
 
-      for (final tab in BottomNav.visibleTabs(foodTabEnabled: true)) {
+      for (final tab in NvAppNavigation.visibleTabs(foodTabEnabled: true)) {
         // Scoped to BottomNav: the destination screen's own body can contain
         // the same label text (e.g. a "ROUTINES" section header), and
         // IndexedStack keeps every tab's widgets in the tree even when
@@ -86,7 +87,7 @@ void main() {
       );
       await _settle(tester);
 
-      final tabs = BottomNav.visibleTabs(foodTabEnabled: false);
+      final tabs = NvAppNavigation.visibleTabs(foodTabEnabled: false);
       expect(tabs.map((t) => t.id), isNot(contains('food')));
 
       for (final tab in tabs) {
@@ -134,7 +135,7 @@ void main() {
     await _settle(tester);
     expect(find.text('Undo'), findsOneWidget);
     final bannerBottom = tester.getBottomLeft(find.text('Undo')).dy;
-    final navTop = tester.getTopLeft(find.byType(BottomNav)).dy;
+    final navTop = tester.getTopLeft(find.byType(PvNavBar)).dy;
     expect(
       bannerBottom,
       lessThanOrEqualTo(navTop),
@@ -165,7 +166,7 @@ void main() {
 
     const statusBar = 144.0 / 3.0; // logical pixels
 
-    for (final tab in BottomNav.visibleTabs(foodTabEnabled: true)) {
+    for (final tab in NvAppNavigation.visibleTabs(foodTabEnabled: true)) {
       await tester.tap(_navLabel(tab.label));
       await _settle(tester);
 
@@ -224,7 +225,7 @@ void main() {
       'profile': ProfileTab,
     };
 
-    final tabs = BottomNav.visibleTabs(foodTabEnabled: true);
+    final tabs = NvAppNavigation.visibleTabs(foodTabEnabled: true);
     for (final selected in tabs) {
       await tester.tap(_navLabel(selected.label));
       await _settle(tester);
@@ -271,12 +272,12 @@ void main() {
     await _settle(tester);
 
     expect(
-      find.byType(BottomNav),
+      find.byType(PvNavBar),
       findsOneWidget,
       reason: 'the bar stays visible; it is locked, not removed',
     );
     expect(
-      tester.widget<BottomNav>(find.byType(BottomNav)).currentIndex,
+      tester.widget<PvNavBar>(find.byType(PvNavBar)).currentIndex,
       0,
       reason:
           'a tab switch mid-import lands the user on a tab reading a '
@@ -290,7 +291,7 @@ void main() {
     await _settle(tester);
 
     expect(
-      tester.widget<BottomNav>(find.byType(BottomNav)).currentIndex,
+      tester.widget<PvNavBar>(find.byType(PvNavBar)).currentIndex,
       isNot(0),
     );
   });
@@ -298,5 +299,7 @@ void main() {
 
 /// The nav bar's copy of [label], not any other widget's — see the note
 /// above the loop that uses this.
-Finder _navLabel(String label) =>
-    find.descendant(of: find.byType(BottomNav), matching: find.text(label));
+Finder _navLabel(String label) => find.descendant(
+      of: find.byType(PvNavBar),
+      matching: find.bySemanticsLabel(label),
+    );

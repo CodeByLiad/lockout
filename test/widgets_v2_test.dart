@@ -209,7 +209,7 @@ void main() {
       (tester) async {
     const titleTone = Color(0xFF00FF00);
     const amountTone = Color(0xFFFF00FF);
-    final theme = LockoutTheme.build(
+    final theme = LockoutTheme.legacy(
       colors: darkAppearance.colors.copyWith(
         onSurface: titleTone,
         onSurfaceVariant: amountTone,
@@ -322,7 +322,7 @@ void main() {
   testWidgets('the undo banner draws its action in inversePrimary',
       (tester) async {
     const sentinel = Color(0xFF00FF00);
-    final theme = LockoutTheme.build(
+    final theme = LockoutTheme.legacy(
       colors:
           darkAppearance.colors.copyWith(inversePrimary: sentinel),
       semantics: darkAppearance.semantics,

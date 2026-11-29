@@ -1284,7 +1284,7 @@ void main() {
         // tell the two roles apart. This one overrides `danger` to a sentinel
         // that no other role holds.
         const sentinel = Color(0xFF00FF00);
-        final theme = LockoutTheme.build(
+        final theme = LockoutTheme.legacy(
           colors: darkAppearance.colors,
           semantics: darkAppearance.semantics.copyWith(danger: sentinel),
         );

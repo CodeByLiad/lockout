@@ -8,7 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'test_helpers.dart';
 
-ThemeData _theme() => LockoutTheme.build(
+ThemeData _theme() => LockoutTheme.legacy(
       colors: darkAppearance.colors,
       semantics: darkAppearance.semantics,
     );

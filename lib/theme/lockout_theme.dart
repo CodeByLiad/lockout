@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'lockout_colors.dart';
 import 'lockout_motion.dart';
 import 'lockout_semantics.dart';
 
@@ -110,9 +111,14 @@ class LockoutTheme {
   /// `body_tab_test.dart` pins it.
   static const double statTileHeight = 80;
 
-  static const String fontDisplay = 'BricolageGrotesque';
-  static const String fontBody = 'Figtree';
-  static const String fontMono = 'JetBrainsMono';
+  /// The one bundled family, Plus Jakarta Sans (static 400-800).
+  static const String fontFamily = 'PlusJakartaSans';
+
+  // Legacy role names, kept for callers not yet rebuilt. All resolve to the
+  // single Soft Periwinkle family.
+  static const String fontDisplay = fontFamily;
+  static const String fontBody = fontFamily;
+  static const String fontMono = fontFamily;
 
   /// The house type scale, stated rather than derived.
   ///
@@ -195,6 +201,7 @@ class LockoutTheme {
       height: 72 / 88,
       letterSpacing: 88 * -0.05,
       color: color ?? colors.onSurface,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
@@ -229,6 +236,7 @@ class LockoutTheme {
       height: height,
       color: color ?? Theme.of(context).colorScheme.onSurface,
       letterSpacing: 0,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
@@ -266,7 +274,138 @@ class LockoutTheme {
     );
   }
 
-  static ThemeData build({
+  /// Builds the Soft Periwinkle theme for [brightness].
+  static ThemeData build(Brightness brightness) => _buildSoft(brightness);
+
+  static ThemeData _buildSoft(Brightness brightness) {
+    final c =
+        brightness == Brightness.light ? LockoutColors.light : LockoutColors.dark;
+    final error = brightness == Brightness.light
+        ? const Color(0xFFB3261E)
+        : const Color(0xFFF2B8B5);
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: c.primary,
+      onPrimary: c.onPrimary,
+      primaryContainer: c.primarySoft,
+      onPrimaryContainer: c.ink,
+      secondary: c.warm,
+      onSecondary: c.onPrimary,
+      secondaryContainer: c.tilePeach,
+      onSecondaryContainer: c.onTile,
+      tertiary: c.success,
+      onTertiary: c.onPrimary,
+      tertiaryContainer: c.successSoft,
+      onTertiaryContainer: c.ink,
+      error: error,
+      onError: brightness == Brightness.light
+          ? const Color(0xFFFFFFFF)
+          : const Color(0xFF601410),
+      surface: c.card,
+      onSurface: c.ink,
+      onSurfaceVariant: c.muted,
+      surfaceContainerLowest: c.card,
+      surfaceContainerLow: c.card,
+      surfaceContainer: c.track,
+      surfaceContainerHigh: c.track,
+      surfaceContainerHighest: c.primarySoft,
+      outline: c.muted,
+      outlineVariant: c.track,
+      shadow: const Color(0xFF000000),
+      scrim: const Color(0xFF000000),
+      inverseSurface: c.ink,
+      onInverseSurface: c.card,
+      inversePrimary: c.primarySoft,
+    );
+    // Screens not yet rebuilt still read LockoutSemantics, and its `of`
+    // asserts when absent, so the soft theme carries one mapped onto the
+    // Soft Periwinkle tokens.
+    final semantics = LockoutSemantics(
+      success: c.success,
+      onSuccess: LockoutSemantics.onCategoryColor(c.success),
+      warning: c.warm,
+      danger: error,
+      restDay: c.muted,
+      chartLine: c.primary,
+      chartFill: c.primarySoft,
+      categoryRamp: [
+        c.primary,
+        c.warm,
+        c.success,
+        c.glowEnd,
+        c.glowMid,
+        c.muted,
+      ],
+      heroFill: c.primary,
+      onHeroFill: c.onPrimary,
+    );
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamily: fontFamily,
+    );
+    TextStyle s(double size, FontWeight w, {double h = 1.3, double ls = 0}) =>
+        TextStyle(
+          fontFamily: fontFamily,
+          fontSize: size,
+          fontWeight: w,
+          height: h,
+          letterSpacing: ls,
+          color: c.ink,
+        );
+    final text = TextTheme(
+      displayLarge: s(44, FontWeight.w800, h: 1.05, ls: -1.2),
+      displayMedium: s(40, FontWeight.w800, h: 1.06, ls: -1.1),
+      displaySmall: s(36, FontWeight.w800, h: 1.08, ls: -1.0),
+      headlineLarge: s(32, FontWeight.w800, h: 1.1, ls: -0.9),
+      headlineMedium: s(30, FontWeight.w800, h: 1.1, ls: -0.8),
+      headlineSmall: s(26, FontWeight.w800, h: 1.15, ls: -0.5),
+      titleLarge: s(22, FontWeight.w800, h: 1.2, ls: -0.4),
+      titleMedium: s(17, FontWeight.w800),
+      titleSmall: s(15, FontWeight.w700),
+      bodyLarge: s(16, FontWeight.w500, h: 1.5),
+      bodyMedium: s(14, FontWeight.w500, h: 1.45),
+      bodySmall: s(12, FontWeight.w600, h: 1.4).copyWith(color: c.muted),
+      labelLarge: s(15, FontWeight.w800),
+      labelMedium: s(13, FontWeight.w700).copyWith(color: c.muted),
+      labelSmall: s(11, FontWeight.w700).copyWith(color: c.muted),
+    );
+    return base.copyWith(
+      scaffoldBackgroundColor: c.canvas,
+      textTheme: text,
+      extensions: <ThemeExtension<dynamic>>[c, semantics],
+      splashFactory: InkSparkle.splashFactory,
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.canvas,
+        foregroundColor: c.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: text.titleMedium,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: c.ink,
+        contentTextStyle: text.bodyMedium!.copyWith(color: c.card),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.card,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+    );
+  }
+
+  /// The pre-overhaul Material 3 Expressive theme, built from an explicit
+  /// scheme. Kept only so suites for screens not yet rebuilt still compile;
+  /// removed with the old system in Task 16.
+  static ThemeData legacy({
     required ColorScheme colors,
     required LockoutSemantics semantics,
   }) {
@@ -278,7 +417,14 @@ class LockoutTheme {
       colorScheme: colors,
       scaffoldBackgroundColor: colors.surface,
       textTheme: text,
-      extensions: <ThemeExtension<dynamic>>[semantics],
+      // Soft Periwinkle tokens ride along so rebuilt Pv* widgets still
+      // resolve inside a legacy-themed test host.
+      extensions: <ThemeExtension<dynamic>>[
+        semantics,
+        colors.brightness == Brightness.light
+            ? LockoutColors.light
+            : LockoutColors.dark,
+      ],
 
       // Every component theme below sets `surfaceTintColor: transparent`.
       // M3's default tint overlays `primary` onto an elevated surface, which

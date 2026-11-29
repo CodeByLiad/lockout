@@ -21,7 +21,7 @@ import 'test_helpers.dart';
 // takes every colour from the theme, and keeps its touch targets.
 
 ThemeData _theme([TestAppearance scheme = darkAppearance]) =>
-    LockoutTheme.build(colors: scheme.colors, semantics: scheme.semantics);
+    LockoutTheme.legacy(colors: scheme.colors, semantics: scheme.semantics);
 
 Widget _host(Widget child, {TestAppearance scheme = darkAppearance}) =>
     MaterialApp(

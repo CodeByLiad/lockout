@@ -183,7 +183,7 @@ class TestAppearance {
       LockoutPalette.semanticsFor(brightness, accent, colors);
 
   ThemeData get theme =>
-      LockoutTheme.build(colors: colors, semantics: semantics);
+      LockoutTheme.legacy(colors: colors, semantics: semantics);
 
   /// What a failure reason should name, matching the persisted format.
   String get key => '${brightness.name}|${accent.key}|${style.key}';
