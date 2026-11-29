@@ -2,7 +2,7 @@
 
 <img src="assets/branding/exports/rounded-square/192.png" width="96" alt="Lockout's angled dumbbell app icon">
 
-An offline strength training tracker for Android, rebuilt with Material 3 Expressive.
+An offline strength training tracker for Android, redesigned in a soft periwinkle look.
 
 Plan your training, log sets, track food and follow your progress. Your routines,
 workouts, meals, measurements and settings stay in a local SQLite database.
@@ -13,23 +13,47 @@ No account, ads, analytics or server.
 
 ## Screenshots
 
-Real captures from the Android app. Android's status and system navigation bars
-are cropped out; the app's own navigation remains. Data shown is from a local
-QA profile. These are screenshots, not generated design concepts. The gallery
-was captured in v1.3.1/v1.4.0; v1.4.1 changes Progress to Saturday-first weeks
-and adds the exact date range as described below.
+Real captures of v1.6.0 on a Pixel 10 Pro, plus a fresh install on the Android
+emulator for the first-launch screens. Android's status bar and system
+navigation bar are cropped out; the app's own floating navigation stays.
+These are screenshots of the running app, not design mockups.
 
-| Today | Training | Live workout | Food |
+| Today | Training | Plan builder | Exercise player |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/today.png" width="240" alt="Today with recovery guidance, food and weight actions"> | <img src="docs/screenshots/training.png" width="240" alt="Training plans and weekly schedule"> | <img src="docs/screenshots/workout.png" width="240" alt="Workout with editable weight and reps"> | <img src="docs/screenshots/food.png" width="240" alt="Food diary and nutrition totals"> |
+| <img src="docs/screenshots/today.png" width="200" alt="Today with the day's workout, calories left, weight and the Saturday to Friday week"> | <img src="docs/screenshots/training.png" width="200" alt="Training with the active plan, day chips and exercise covers"> | <img src="docs/screenshots/builder.png" width="200" alt="One-screen plan builder with name, weekday toggles and day cards"> | <img src="docs/screenshots/player.png" width="200" alt="In-app exercise player with a looping drawing, muscle map and steps"> |
 
-| Progress | Appearance | Today in dark mode | Training in dark mode |
+| Live workout | Progress | Food | Settings |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/progress.png" width="240" alt="Weekly workout chart with all seven days"> | <img src="docs/screenshots/appearance.png" width="240" alt="Appearance with a live component preview"> | <img src="docs/screenshots/today-dark.png" width="240" alt="Today in the dark generated scheme"> | <img src="docs/screenshots/training-dark.png" width="240" alt="Training in the dark generated scheme"> |
+| <img src="docs/screenshots/workout.png" width="200" alt="Live workout with rest timer and set table"> | <img src="docs/screenshots/progress.png" width="200" alt="Training volume by day, consistency ring and totals"> | <img src="docs/screenshots/food.png" width="200" alt="Calories left gauge, macro targets and meals"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with profile card, theme choice and grouped rows"> |
 
-| First-time setup | Measurements | Review |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/onboarding.png" width="240" alt="Required first-time profile setup with blank age"> | <img src="docs/screenshots/measurements.png" width="240" alt="Current weight and height entered together"> | <img src="docs/screenshots/profile-review.png" width="240" alt="Profile review with direct edit actions"> |
+| Welcome | About you | Body and goal | Activity and review | Your targets |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/welcome.png" width="160" alt="Welcome screen"> | <img src="docs/screenshots/onboarding-you.png" width="160" alt="Setup step 1: name, age and sex"> | <img src="docs/screenshots/onboarding-body.png" width="160" alt="Setup step 2: height, weight, goal and pace"> | <img src="docs/screenshots/onboarding-activity.png" width="160" alt="Setup step 3: activity, training days and review"> | <img src="docs/screenshots/onboarding-targets.png" width="160" alt="Daily calorie and macro targets"> |
+
+| Today in dark mode | Training in dark mode |
+|:---:|:---:|
+| <img src="docs/screenshots/today-dark.png" width="200" alt="Today in the dark theme"> | <img src="docs/screenshots/training-dark.png" width="200" alt="Training in the dark theme"> |
+
+## What's new in v1.6.0
+
+- **A whole new look.** Soft periwinkle backgrounds, white floating cards,
+  pastel tiles and a warm sunset glow, with a floating pill navigation bar and
+  the Plus Jakarta Sans typeface (bundled, works offline). Choose System, Light
+  or Dark in Settings. The accent and scheme-style pickers are gone.
+- **Build a plan on one screen.** Name it, start from a template if you like,
+  tap the weekdays you train, add exercises to each day and set the sets, then
+  save. Nothing is written until you tap **Save plan**, and closing asks before
+  discarding. Editing a plan opens the same screen and keeps exercise order.
+- **See every exercise move.** Exercises show a cover drawing. Tap play for an
+  in-app player that loops the start and end pose, highlights the main and
+  secondary muscles on a body map, and lists the steps. A **Watch a real video
+  on YouTube** button stays available when you are online.
+- **New first-launch setup.** A welcome screen, three steps instead of five
+  (You, Body and goal, Activity and review) and a screen with your daily
+  calorie and macro targets.
+- **Deleting a plan removes its days and exercises too.** Your completed
+  workouts stay in history.
+- Redesigned Today, Training, Progress, Food, Settings and the live workout.
 
 ## What's new in v1.5.1
 
@@ -105,7 +129,9 @@ Configure warm-ups, exercises, sets, rep ranges, working weights, rest intervals
 cues, finishers and explicit rest days.
 
 Search the bundled exercise catalog by name, muscle or equipment. Add multiple
-exercises to a day or create your own. Tap **Watch** for a form demonstration.
+exercises to a day or create your own. Tap an exercise's cover to open the
+in-app player: a looping start and end pose drawing, a muscle map and steps.
+A YouTube link is there for a real video when you are online.
 
 Today resolves the active plan's next action. Enter weight and reps directly,
 mark sets complete, check previous performance and use the automatic rest timer.
@@ -130,12 +156,10 @@ filled with sample activity.
 
 ### Personalize and protect your data
 
-Choose **Rep lime, Violet, Teal, Coral or Steel**, independently of brightness
-and scheme style. The accent generates primary, secondary, tertiary and surface
-roles in both light and dark modes. Expressive style keeps primary on the chosen
-accent hue. There is no wallpaper-derived color.
+Choose **System, Light or Dark**. Both themes use the same periwinkle and
+sunset palette. There is no wallpaper-derived color.
 
-Bricolage Grotesque, Figtree and JetBrains Mono are bundled for offline use.
+Plus Jakarta Sans is bundled for offline use.
 Training reminders and optional streak warnings are scheduled locally, after
 notification permission is granted.
 
@@ -145,13 +169,13 @@ Database upgrades migrate in place.
 
 ## Privacy and permissions
 
-The tracker works offline, with no background network requests. Exercise videos
-and the About source-code link are explicit external actions; videos need
-internet access. Backups leave the app only when you export/share them.
+The tracker works offline, with no background network requests. Exercise
+drawings and muscle maps are bundled in the app. YouTube videos and the About
+source-code link are explicit external actions that need internet access. Backups leave the app only when you export/share them.
 
 | Permission | Purpose |
 |---|---|
-| `INTERNET` | Exercise videos requested by tapping Watch |
+| `INTERNET` | YouTube exercise videos, only when you tap the link |
 | `POST_NOTIFICATIONS` | Optional local training reminders |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm local reminders after a restart |
 
@@ -196,7 +220,7 @@ flutter test --concurrency=1
 flutter analyze
 ```
 
-The release passed **997 tests**, including launcher masks, backup round trips, migrations,
+v1.6.0 passed **980 tests**, including launcher masks, backup round trips, migrations,
 storage, units, theme persistence, contrast, navigation and new screen flows.
 Analysis has no errors or warnings; two pre-existing test information notices
 remain. Release-version checks also run before publication.
@@ -215,15 +239,23 @@ lib/
 ├── models/         # Entities and SQLite row mapping
 ├── screens/        # Task destinations and focused routes
 ├── services/       # Local storage, scheduling, goals, units, backup and reminders
-├── theme/          # Generated schemes, typography, shapes and motion
-└── widgets/house/  # Nv component catalog used by rebuilt screens
+├── theme/          # Colour tokens, light and dark themes, typography
+└── widgets/pv/     # Soft periwinkle component catalog (cards, tiles, nav, player parts)
 ```
 
-Color, type, shape and motion resolve through the current theme and Nv catalog.
-The [house design system](docs/design/nuvetrix-app-design-system.md) remains the
-base contract, with approved deviations in the
-[overhaul specification](docs/spine/specs/2026-11-03-whole-app-overhaul-proposal.md).
-[DESIGN.md](DESIGN.md) documents the implemented native system.
+Colours resolve through `LockoutColors` and the theme; screens compose from
+`lib/widgets/pv/`. The approved design is in
+[docs/design/soft-periwinkle-preview](docs/design/soft-periwinkle-preview) and the
+[design specification](docs/spine/specs/2026-11-29-soft-periwinkle-overhaul-design.md).
+
+## Credits
+
+- Exercise drawings: [Everkinetic](https://github.com/everkinetic/data),
+  licensed [CC BY-SA 4.0](assets/exercises/LICENSE-everkinetic.txt).
+- Muscle map outlines: [react-body-highlighter](https://github.com/giavinh79/react-body-highlighter),
+  [MIT](assets/licenses/LICENSE-react-body-highlighter.txt).
+- Typeface: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans),
+  [SIL Open Font License](assets/fonts/OFL-PlusJakartaSans.txt).
 
 ## License
 

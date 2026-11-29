@@ -137,7 +137,9 @@ void main() {
     ) async {
       await pumpExercisePicker(tester);
 
-      final chipSize = tester.getSize(find.byType(ChoiceChip).first);
+      final chipSize = tester.getSize(
+        find.byKey(const ValueKey('exercise-group-All')),
+      );
       expect(
         chipSize.height,
         greaterThanOrEqualTo(LockoutTheme.minTouchTarget),

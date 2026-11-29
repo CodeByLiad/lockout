@@ -1,164 +1,88 @@
 {
-  "kind": "Actual installed Android app captures, not generated mockups",
-  "device": "lockout_qa API 36 emulator, 411dp, text scale 1.0",
-  "transformation": "Exact pixel crop only. Android status bar and system gesture-navigation bar removed. App navigation retained. No content retouched.",
+  "kind": "Actual installed Android app captures of v1.6.0 (release APK), not generated mockups",
+  "transformation": "Exact pixel crop only: Android status bar and system navigation bar removed, app navigation kept. No retouching.",
+  "devices": {
+    "pixel": {
+      "model": "Pixel 10 Pro",
+      "size": [
+        1080,
+        2410
+      ],
+      "cropTop": 172,
+      "cropBottom": 63,
+      "note": "the owner's phone and data"
+    },
+    "emulator": {
+      "model": "lockout_qa API 36 emulator",
+      "size": [
+        1080,
+        2400
+      ],
+      "cropTop": 128,
+      "cropBottom": 63,
+      "note": "fresh install with sample profile 'Alex'"
+    }
+  },
   "screens": [
     {
-      "file": "today.png",
-      "source": ".impeccable/review/final/today-light.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
-    },
-    {
-      "file": "training.png",
-      "source": ".impeccable/review/final/training-light.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
-    },
-    {
-      "file": "workout.png",
-      "source": ".impeccable/review/final/workout-light.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
+      "file": "builder.png",
+      "device": "pixel"
     },
     {
       "file": "food.png",
-      "source": ".impeccable/review/final/food-light.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
+      "device": "pixel"
+    },
+    {
+      "file": "onboarding-activity.png",
+      "device": "emulator"
+    },
+    {
+      "file": "onboarding-body.png",
+      "device": "emulator"
+    },
+    {
+      "file": "onboarding-targets.png",
+      "device": "emulator"
+    },
+    {
+      "file": "onboarding-you.png",
+      "device": "emulator"
+    },
+    {
+      "file": "player.png",
+      "device": "pixel"
     },
     {
       "file": "progress.png",
-      "source": ".impeccable/review/final/progress-week-final.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
+      "device": "pixel"
     },
     {
-      "file": "appearance.png",
-      "source": ".impeccable/review/final/appearance-top-light.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
+      "file": "settings.png",
+      "device": "pixel"
     },
     {
       "file": "today-dark.png",
-      "source": ".impeccable/review/final/today-dark.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
+      "device": "pixel"
+    },
+    {
+      "file": "today.png",
+      "device": "pixel"
     },
     {
       "file": "training-dark.png",
-      "source": ".impeccable/review/final/training-dark.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        126,
-        1080,
-        2337
-      ]
+      "device": "pixel"
     },
     {
-      "file": "onboarding.png",
-      "source": ".impeccable/review/final/onboarding-signed-release-fresh.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        128,
-        1080,
-        2337
-      ],
-      "version": "1.4.0+7"
+      "file": "training.png",
+      "device": "pixel"
     },
     {
-      "file": "measurements.png",
-      "source": ".impeccable/review/final/onboarding-early-measurements.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        128,
-        1080,
-        2337
-      ],
-      "version": "pre-release implementation device pass"
+      "file": "welcome.png",
+      "device": "emulator"
     },
     {
-      "file": "profile-review.png",
-      "source": ".impeccable/review/final/onboarding-early-review.png",
-      "sourceSize": [
-        1080,
-        2400
-      ],
-      "cropBox": [
-        0,
-        128,
-        1080,
-        2337
-      ],
-      "version": "pre-release implementation device pass"
+      "file": "workout.png",
+      "device": "emulator"
     }
   ]
 }
