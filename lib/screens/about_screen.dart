@@ -62,6 +62,19 @@ class AboutScreen extends StatelessWidget {
           ),
         ],
       ),
+      const NvHeading('Credits'),
+      const NvGroupedList(
+        children: [
+          NvListItem(
+            title: 'Illustrations: Everkinetic, CC BY-SA 4.0',
+            supporting: 'Exercise start and end pose drawings.',
+          ),
+          NvListItem(
+            title: 'Muscle map: react-body-highlighter, MIT',
+            supporting: 'Body outlines for the worked-muscle map.',
+          ),
+        ],
+      ),
       const SizedBox(height: 24),
       const Text('Built for training. Kept on your device.'),
     ],
