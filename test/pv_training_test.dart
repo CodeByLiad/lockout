@@ -30,6 +30,16 @@ void main() {
     expect(find.text('Rest'), findsNWidgets(6));
   });
 
+  testWidgets('the week chips stay on one row at phone width', (t) async {
+    await t.binding.setSurfaceSize(const Size(412, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await seedActive();
+    await pumpPage(t, RoutinesTab());
+    final satTop = t.getTopLeft(find.text('Sat')).dy;
+    expect(t.getTopLeft(find.text('Fri')).dy, satTop);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('selected day lists its exercises with targets and rest', (
     t,
   ) async {

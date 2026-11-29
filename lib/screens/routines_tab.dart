@@ -488,20 +488,25 @@ class RoutinesTabState extends State<RoutinesTab> {
               borderRadius: BorderRadius.circular(22),
               onTap: onTap,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 56),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 56),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
+                    horizontal: 2,
                     vertical: 8,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(label, style: text.labelLarge!.copyWith(color: fg)),
-                      if (sub != null)
-                        Text(sub, style: text.labelSmall!.copyWith(color: fg)),
-                    ],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(label,
+                            style: text.labelLarge!.copyWith(color: fg)),
+                        if (sub != null)
+                          Text(sub,
+                              style: text.labelSmall!.copyWith(color: fg)),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -577,7 +582,19 @@ class RoutinesTabState extends State<RoutinesTab> {
                     style: text.bodyMedium!.copyWith(color: c.onPrimary),
                   ),
                   const SizedBox(height: 16),
-                  Wrap(spacing: 6, runSpacing: 6, children: chips),
+                  // A week always fits one row: seven equal slots whose
+                  // labels scale down rather than wrap a day onto a new line.
+                  if (weekday)
+                    Row(
+                      children: [
+                        for (var i = 0; i < chips.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          Expanded(child: chips[i]),
+                        ],
+                      ],
+                    )
+                  else
+                    Wrap(spacing: 6, runSpacing: 6, children: chips),
                 ],
               ),
             ),
