@@ -65,6 +65,8 @@ class ProfileSetupDraft {
     final weeks = int.tryParse(this['weeks']);
     final days = int.tryParse(this['days']);
     return {
+      if (this['name'].trim().length > ProfileSetupService.nameMaxLength)
+        'name': 'Keep your name to 30 characters or fewer.',
       if (age == null || age < 1 || age > 120)
         'age': 'Enter your age in whole years, from 1 to 120.',
       if (!{'male', 'female'}.contains(this['sex']))
@@ -93,15 +95,16 @@ class ProfileSetupDraft {
     };
   }
 
+  /// Validation for one of the three pages: You, Body & goal, Activity &
+  /// review. Any page past the last returns every error.
   Map<String, String> errorsAt(int page) {
     const keys = [
-      ['age', 'sex'],
-      ['weight', 'height'],
-      ['target_weight', 'weeks'],
+      ['name', 'age', 'sex'],
+      ['weight', 'height', 'target_weight', 'weeks'],
       ['activity', 'days'],
     ];
     final all = errors;
-    return page >= 4
+    return page >= keys.length
         ? all
         : {
             for (final key in keys[page])
@@ -124,6 +127,24 @@ class ProfileSetupState {
 /// One transaction activates the profile, initial measurement and completion.
 /// Existing tables/settings are reused; no destructive migration is needed.
 class ProfileSetupService {
+  /// Pages in the setup flow: You, Body & goal, Activity & review.
+  static const stepCount = 3;
+
+  /// Longest name the profile keeps, after trimming.
+  static const nameMaxLength = 30;
+
+  /// Setting the optional display name is stored under.
+  static const nameKey = 'profile_name';
+
+  /// Maps a page index saved by the old five-step flow onto the three-page
+  /// flow: About you stays first, Measurements and Goal merge into Body &
+  /// goal, and Activity and Review merge into the last page.
+  static int migrateStep(int old) => switch (old) {
+    <= 0 => 0,
+    1 || 2 => 1,
+    _ => 2,
+  };
+
   static const _profileKeys = [
     'age',
     'sex',
@@ -139,6 +160,7 @@ class ProfileSetupService {
   static const draftKey = 'profile_setup_draft';
   static const editDraftKey = 'profile_edit_draft';
   static const _fields = {
+    'name',
     'goal_intent',
     'age',
     'sex',
@@ -203,6 +225,7 @@ class ProfileSetupService {
     final split = height == null ? null : Units.cmToFeetInches(height);
     return ProfileSetupDraft(
       values: {
+        'name': settings[nameKey] ?? '',
         'age': settings['age'] ?? '',
         'sex': settings['sex'] ?? '',
         'weight': _number(
@@ -238,23 +261,29 @@ class ProfileSetupService {
     final baseline = _baseline(settings, body);
     final saved = _prefill(settings, body);
     final complete = saved.errors.isEmpty;
-    var draft = saved.copyWith(step: editing ? 4 : 0);
+    var draft = saved.copyWith(step: editing ? stepCount - 1 : 0);
     if (editing || !complete) {
       try {
         final raw = jsonDecode(
           settings[editing ? editDraftKey : draftKey] ?? '',
         );
+        final version = raw is Map ? raw['version'] : null;
         if (raw is Map &&
             raw['baseline'] == baseline &&
-            raw['version'] == 1 &&
+            (version == 1 || version == 2) &&
             raw['values'] is Map) {
+          final saved = raw['step'] is int ? raw['step'] as int : 0;
+          // Version 1 drafts were written by the five-step flow.
+          final step = version == 1
+              ? migrateStep(saved)
+              : saved.clamp(0, stepCount - 1);
           draft = ProfileSetupDraft(
             values: {
               for (final entry in (raw['values'] as Map).entries)
                 if (_fields.contains(entry.key) && entry.value is String)
                   entry.key as String: entry.value as String,
             },
-            step: raw['step'] is int ? (raw['step'] as int).clamp(0, 4) : 0,
+            step: step,
           );
         }
       } catch (_) {
@@ -281,7 +310,7 @@ class ProfileSetupService {
       await txn.insert('user_settings', {
         'key': editing ? editDraftKey : draftKey,
         'value': jsonEncode({
-          'version': 1,
+          'version': 2,
           'baseline': baseline,
           'step': draft.step,
           'values': draft.values,
@@ -337,6 +366,7 @@ class ProfileSetupService {
         'profile_setup_revision':
             '${(int.tryParse(settings['profile_setup_revision'] ?? '') ?? 0) + 1}',
         'profile_setup_completed': '1',
+        nameKey: draft['name'].trim(),
       };
       for (final entry in values.entries) {
         await txn.insert('user_settings', {

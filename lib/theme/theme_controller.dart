@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/database_service.dart';
-import 'accents.dart';
 import 'lockout_theme.dart';
-import 'scheme_style.dart';
 
 /// The brightness axis: what the user asked for, not what is on screen.
 ///
@@ -55,15 +53,6 @@ class ThemeController extends ChangeNotifier {
   LockoutBrightnessChoice _brightness = LockoutBrightnessChoice.system;
 
   LockoutBrightnessChoice get brightnessChoice => _brightness;
-
-  /// Retired axis. Kept only so the old Settings screen compiles until it is
-  /// rebuilt (Task 14); it no longer affects the theme.
-  @Deprecated('Accents are retired; Soft Periwinkle has one palette.')
-  LockoutAccent get accent => LockoutAccent.fallback;
-
-  /// Retired axis, see [accent].
-  @Deprecated('Scheme styles are retired; Soft Periwinkle has one palette.')
-  LockoutSchemeStyle get style => LockoutSchemeStyle.fallback;
 
   ThemeData get lightTheme => _themeFor(Brightness.light);
 
@@ -167,14 +156,6 @@ class ThemeController extends ChangeNotifier {
       if (_pendingBrightness == choice) _pendingBrightness = null;
     }
   }
-
-  /// Retired. Kept so the old Settings screen compiles until Task 14.
-  @Deprecated('Accents are retired; Soft Periwinkle has one palette.')
-  Future<void> selectAccent(LockoutAccent accent) async {}
-
-  /// Retired. Kept so the old Settings screen compiles until Task 14.
-  @Deprecated('Scheme styles are retired; Soft Periwinkle has one palette.')
-  Future<void> selectStyle(LockoutSchemeStyle style) async {}
 
   /// Still the three-part `brightness|accent|style` form, so a backup read by
   /// an older build keeps working. The accent and style parts are fixed.

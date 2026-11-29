@@ -72,7 +72,7 @@ void main() {
     expect(find.byType(BackButton), findsNothing);
   });
 
-  testWidgets('the pushed SettingsScreen keeps its app bar and back button',
+  testWidgets('the pushed SettingsScreen keeps a back button',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 2000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -98,8 +98,10 @@ void main() {
     await settle(tester);
 
     expect(find.byType(SettingsBody), findsOneWidget);
-    expect(find.byType(AppBar), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.bySemanticsLabel('Back'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await settle(tester);
+    expect(find.byType(SettingsBody), findsNothing);
   });
 
   testWidgets('reload refreshes the hosted body without throwing',

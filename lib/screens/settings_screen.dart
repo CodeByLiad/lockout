@@ -12,20 +12,17 @@ import '../services/notification_service.dart';
 import '../services/numeric_guard.dart';
 import '../services/nutrition_planner.dart';
 import '../services/units.dart';
-import '../theme/accents.dart';
-import '../theme/lockout_shapes.dart';
-import '../theme/lockout_motion.dart';
+import '../theme/lockout_colors.dart';
 import '../theme/lockout_theme.dart';
-import '../theme/scheme_style.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/house/nv_button.dart';
 import '../widgets/house/nv_dialog.dart';
 import '../widgets/house/nv_grouped_list.dart';
-import '../widgets/house/nv_segmented_button.dart';
 import '../widgets/house/nv_sheet.dart';
 import '../widgets/house/nv_status_badge.dart';
 import '../widgets/house/nv_switch.dart';
 import '../widgets/house/nv_text_field.dart';
+import '../widgets/pv/pv.dart';
 import 'about_screen.dart';
 
 /// The settings content, independent of how it is presented.
@@ -104,6 +101,9 @@ class SettingsBodyState extends State<SettingsBody> {
   NutritionPlan? _plan;
 
   bool _foodTabEnabled = true;
+  String _profileName = '';
+  double? _currentWeightKg;
+  double? _goalTargetKg;
   bool _countBurn = true;
   BurnTotals _burn = BurnTotals.empty;
   bool _remindersEnabled = false;
@@ -246,6 +246,7 @@ class SettingsBodyState extends State<SettingsBody> {
       'streak_alerts_enabled',
       defaultValue: 'true',
     );
+    final profileName = await db.getSetting('profile_name', defaultValue: '');
 
     final goal = await GoalService.instance.loadProfile();
     final snap = await GoalService.instance.snapshot();
@@ -305,6 +306,9 @@ class SettingsBodyState extends State<SettingsBody> {
       _activity = goal.activity;
       _daysPerWeek = goal.daysPerWeek;
       _plan = snap.nutrition;
+      _profileName = profileName.trim();
+      _currentWeightKg = snap.currentWeightKg;
+      _goalTargetKg = goal.targetWeightKg;
     });
   }
 
@@ -530,24 +534,6 @@ class SettingsBodyState extends State<SettingsBody> {
       await ThemeController.instance.selectBrightness(choice);
     } catch (_) {
       _toast('Could not apply the theme.', warn: true);
-    }
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _applyAccent(LockoutAccent accent) async {
-    try {
-      await ThemeController.instance.selectAccent(accent);
-    } catch (_) {
-      _toast('Could not apply the accent.', warn: true);
-    }
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _applyStyle(LockoutSchemeStyle style) async {
-    try {
-      await ThemeController.instance.selectStyle(style);
-    } catch (_) {
-      _toast('Could not apply the style.', warn: true);
     }
     if (mounted) setState(() {});
   }
@@ -790,29 +776,24 @@ class SettingsBodyState extends State<SettingsBody> {
 
   // --- BUILD ---
 
+  String get _title => switch (widget.section) {
+        'appearance' => 'Theme',
+        'units' => 'Units',
+        'goals' => 'Profile & goals',
+        'nutrition' => 'Nutrition targets',
+        'training' => 'Training preferences',
+        'reminders' => 'Reminders',
+        'data' => 'Backup & restore',
+        _ => 'Settings',
+      };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: theme.colorScheme.surface,
-        // Null when hosted as the Profile tab: that screen owns the title, and
-        // a pushed route is the only presentation with something to pop back to.
-        appBar: widget.showAppBar
-            ? AppBar(
-                title: Text(switch (widget.section) {
-                  'appearance' => 'Appearance',
-                  'units' => 'Units',
-                  'goals' => 'Profile & goals',
-                  'nutrition' => 'Nutrition targets',
-                  'training' => 'Training preferences',
-                  'reminders' => 'Reminders',
-                  'data' => 'Backup & restore',
-                  _ => 'Settings',
-                }),
-              )
-            : null,
+        backgroundColor: LockoutColors.of(context).canvas,
         body: AbsorbPointer(
           absorbing: _busy,
           child: SingleChildScrollView(
@@ -848,13 +829,44 @@ class SettingsBodyState extends State<SettingsBody> {
               children: [
                 // The header is text at subject scale, so it takes the text
                 // margin rather than the grouped-list one.
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: LockoutTheme.screenPadding,
+                // Only a pushed route has something to pop back to; the
+                // Profile tab owns its own title.
+                if (widget.showAppBar)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      LockoutTheme.screenPadding,
+                      MediaQuery.paddingOf(context).top,
+                      LockoutTheme.screenPadding,
+                      LockoutTheme.spaceMd,
+                    ),
+                    child: Row(
+                      children: [
+                        PvIconCircle(
+                          icon: Icons.arrow_back_rounded,
+                          semanticLabel: 'Back',
+                          onPressed: _busy
+                              ? null
+                              : () => Navigator.of(context).maybePop(),
+                        ),
+                        const SizedBox(width: LockoutTheme.spaceMd),
+                        Expanded(
+                          child: Text(
+                            _title,
+                            style: theme.textTheme.headlineSmall,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: _buildHeader(context),
-                ),
-                const SizedBox(height: LockoutTheme.sectionGap),
+                if (widget.section == null) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: LockoutTheme.cardPadding,
+                    ),
+                    child: _buildHeader(context),
+                  ),
+                  const SizedBox(height: LockoutTheme.sectionGap),
+                ],
                 if (widget.section == null || widget.section == 'appearance')
                   _buildAppearanceCard(context),
                 if (widget.section == null || widget.section == 'units')
@@ -928,7 +940,10 @@ class SettingsBodyState extends State<SettingsBody> {
                 padding: const EdgeInsets.symmetric(
                   horizontal: LockoutTheme.cardPadding,
                 ),
-                child: NvGroupedList(children: rows),
+                child: PvCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(children: rows),
+                ),
               ),
             if (extras.isNotEmpty) ...[
               // Below a group, the extras get the card gap; with no group the
@@ -958,160 +973,104 @@ class SettingsBodyState extends State<SettingsBody> {
       ? LockoutTheme.cardPadding
       : LockoutTheme.screenPadding;
 
-  /// Section 12.2's header: a large cookie avatar and the app name.
-  ///
-  /// The house spec also asks for a name, an email and a Pro badge, but this
-  /// app has no account and no Pro tier (deviation D2) — there is nothing
-  /// for either to say, so inventing one would be fiction rather than data.
-  /// The achievement register is section 5.3's "Profile avatar (large)".
+  /// The profile card from `Settings.dc.html`: primary fill, initial avatar,
+  /// name, current weight and goal, and an Edit pill into the unified
+  /// profile editor.
   Widget _buildHeader(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Row(
-      children: [
-        Container(
-          width: 72,
-          height: 72,
-          alignment: Alignment.center,
-          decoration: ShapeDecoration(
-            color: colors.secondaryContainer,
-            shape: const LockoutShapeBorder(LockoutShape.achievement),
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final name = _profileName.isEmpty ? 'Your profile' : _profileName;
+    final initial = _profileName.isEmpty
+        ? null
+        : _profileName.characters.first.toUpperCase();
+    final parts = <String>[
+      if (_currentWeightKg != null)
+        DisplayUnits.format(context, _currentWeightKg!),
+      if (_goalTargetKg != null && _goalTargetKg! > 0)
+        'goal ${DisplayUnits.format(context, _goalTargetKg!)}',
+    ];
+    return PvCard(
+      color: c.primary,
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: PvSunsetGlow(
+              size: Size(220, 160),
+              alignment: Alignment.bottomRight,
+            ),
           ),
-          child: Icon(
-            Icons.fitness_center,
-            size: 32,
-            color: colors.onSecondaryContainer,
-          ),
-        ),
-        const SizedBox(width: LockoutTheme.spaceMd),
-        Text('Lockout', style: theme.textTheme.headlineSmall),
-      ],
-    );
-  }
-
-  /// A live component preview followed by three independent theme choices.
-  Widget _buildAppearanceCard(BuildContext context) {
-    final theme = Theme.of(context);
-    final controller = ThemeController.instance;
-    return _section(
-      context,
-      heading: 'Color & shape',
-      rows: const [],
-      extras: [
-        Text('Applies instantly.', style: theme.textTheme.bodySmall),
-        const SizedBox(height: LockoutTheme.headingGap),
-        NvSegmentedButton<LockoutBrightnessChoice>(
-          segments: const [
-            NvSegment(value: LockoutBrightnessChoice.system, label: 'System'),
-            NvSegment(value: LockoutBrightnessChoice.light, label: 'Light'),
-            NvSegment(value: LockoutBrightnessChoice.dark, label: 'Dark'),
-          ],
-          selected: controller.brightnessChoice,
-          onChanged: _applyBrightness,
-        ),
-        const SizedBox(height: LockoutTheme.sectionGap),
-        Text('Live preview', style: theme.textTheme.titleMedium),
-        const SizedBox(height: LockoutTheme.headingGap),
-        _CardMargin(
-          child: NvSurface(
-            tone: NvTone.primary,
-            radius: 36,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.all(LockoutTheme.spaceMd),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Your next set',
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                    ),
-                    const NvIconBadge(
-                      icon: Icons.fitness_center_rounded,
-                      shape: LockoutShape.flower,
-                      tone: NvTone.tertiary,
-                      size: 56,
-                    ),
-                  ],
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.onPrimary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: initial == null
+                      ? Icon(Icons.person_rounded, color: c.primary)
+                      : Text(
+                          initial,
+                          style: text.titleLarge?.copyWith(color: c.primary),
+                        ),
                 ),
-                const SizedBox(height: LockoutTheme.spaceSm),
-                const Text('Try the button to feel the shape change.'),
-                const SizedBox(height: LockoutTheme.spaceMd),
-                NvButton(
-                  variant: NvButtonVariant.tonal,
-                  label: 'Try a press',
-                  onPressed: () {},
+                const SizedBox(width: LockoutTheme.spaceMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: text.titleLarge?.copyWith(color: c.onPrimary),
+                      ),
+                      if (parts.isNotEmpty)
+                        Text(
+                          parts.join(' · '),
+                          style: text.bodyMedium?.copyWith(color: c.onPrimary),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: LockoutTheme.spaceSm),
+                PvPillButton(
+                  label: 'Edit',
+                  tone: PvPillTone.soft,
+                  height: 48,
+                  onPressed: _openProfile,
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: LockoutTheme.sectionGap),
-        Text('Accent', style: theme.textTheme.titleSmall),
-        const SizedBox(height: LockoutTheme.headingGap),
-        Wrap(
-          spacing: LockoutTheme.spaceSm,
-          runSpacing: LockoutTheme.spaceSm,
-          children: [
-            for (final accent in LockoutAccent.all)
-              _AccentSwatch(
-                accent: accent,
-                selected: controller.accent == accent,
-                onTap: () => _applyAccent(accent),
-              ),
-          ],
-        ),
-        const SizedBox(height: LockoutTheme.sectionGap),
-        Text('Style', style: theme.textTheme.titleSmall),
-        const SizedBox(height: LockoutTheme.headingGap),
-        for (final style in LockoutSchemeStyle.values) ...[
-          Semantics(
-            button: true,
-            selected: controller.style == style,
-            child: NvSurface(
-              selected: controller.style == style,
-              tone: controller.style == style
-                  ? NvTone.secondary
-                  : NvTone.surface,
-              onPressed: () => _applyStyle(style),
-              child: Row(
-                children: [
-                  NvIconBadge(
-                    icon: controller.style == style
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_off_rounded,
-                    shape: switch (style) {
-                      LockoutSchemeStyle.tonal => LockoutShape.gem,
-                      LockoutSchemeStyle.vibrant => LockoutShape.sunny,
-                      LockoutSchemeStyle.expressive => LockoutShape.flower,
-                    },
-                    tone: NvTone.tertiary,
-                  ),
-                  const SizedBox(width: LockoutTheme.spaceMd),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(style.label, style: theme.textTheme.titleMedium),
-                        const SizedBox(height: LockoutTheme.spaceXs),
-                        Text(switch (style) {
-                          LockoutSchemeStyle.tonal => 'Soft, balanced color',
-                          LockoutSchemeStyle.vibrant =>
-                            'Rich color with stronger emphasis',
-                          LockoutSchemeStyle.expressive =>
-                            'Playful contrasting color roles',
-                        }, style: theme.textTheme.bodyMedium),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: LockoutTheme.spaceSm),
         ],
+      ),
+    );
+  }
+
+  /// The one appearance choice left: System, Light or Dark.
+  Widget _buildAppearanceCard(BuildContext context) {
+    final controller = ThemeController.instance;
+    return _section(
+      context,
+      heading: 'Theme',
+      rows: const [],
+      extras: [
+        _CardMargin(
+          child: PvSegmented<LockoutBrightnessChoice>(
+            label: 'Theme',
+            options: const [
+              (LockoutBrightnessChoice.system, 'System'),
+              (LockoutBrightnessChoice.light, 'Light'),
+              (LockoutBrightnessChoice.dark, 'Dark'),
+            ],
+            selected: controller.brightnessChoice,
+            onChanged: _applyBrightness,
+          ),
+        ),
       ],
     );
   }
@@ -1131,10 +1090,11 @@ class SettingsBodyState extends State<SettingsBody> {
       extras: [
         Text('Weight', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        NvSegmentedButton<String>(
-          segments: const [
-            NvSegment(value: 'kg', label: 'Kilograms'),
-            NvSegment(value: 'lb', label: 'Pounds'),
+        PvSegmented<String>(
+          label: 'Weight unit',
+          options: const [
+            ('kg', 'Kilograms'),
+            ('lb', 'Pounds'),
           ],
           selected: DisplayUnits.unit,
           onChanged: (unit) async {
@@ -1152,10 +1112,11 @@ class SettingsBodyState extends State<SettingsBody> {
         const SizedBox(height: 24),
         Text('Height', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        NvSegmentedButton<String>(
-          segments: const [
-            NvSegment(value: 'cm', label: 'Centimetres'),
-            NvSegment(value: 'ft', label: 'Feet / inches'),
+        PvSegmented<String>(
+          label: 'Height unit',
+          options: const [
+            ('cm', 'Centimetres'),
+            ('ft', 'Feet / inches'),
           ],
           selected: _heightUnit,
           onChanged: (unit) async {
@@ -1378,10 +1339,11 @@ class SettingsBodyState extends State<SettingsBody> {
         // control is the only one in the card that had no subject at all.
         Text('Sex', style: theme.textTheme.labelMedium),
         const SizedBox(height: LockoutTheme.spaceXs),
-        NvSegmentedButton<Sex>(
-          segments: const [
-            NvSegment(value: Sex.male, label: 'Male'),
-            NvSegment(value: Sex.female, label: 'Female'),
+        PvSegmented<Sex>(
+          label: 'Sex',
+          options: const [
+            (Sex.male, 'Male'),
+            (Sex.female, 'Female'),
           ],
           selected: _sex,
           onChanged: (sex) => setState(() => _sex = sex),
@@ -1688,110 +1650,7 @@ class SettingsBodyState extends State<SettingsBody> {
   }
 }
 
-/// One accent choice.
-///
-/// The swatch is the one place in the app where the shape language is itself
-/// the content, so it wears a cookie outline rather than a rounded rectangle,
-/// and the outline is what changes when it is chosen.
-///
-/// The `Semantics` wrapper is what makes the swatch addressable at all: it
-/// draws no text, so without a label a screen reader would announce five
-/// identical buttons. `selected` is set on both states rather than only the
-/// chosen one, so an unselected swatch reads as "not selected" instead of
-/// as something with no selection state to report.
-class _AccentSwatch extends StatefulWidget {
-  final LockoutAccent accent;
-  final bool selected;
-  final VoidCallback onTap;
-  const _AccentSwatch({
-    required this.accent,
-    required this.selected,
-    required this.onTap,
-  });
-  @override
-  State<_AccentSwatch> createState() => _AccentSwatchState();
-}
-
-class _AccentSwatchState extends State<_AccentSwatch> {
-  bool _pressed = false, _focused = false;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final tier = LockoutMotion.springFast;
-    return Semantics(
-      label: widget.accent.name,
-      button: true,
-      selected: widget.selected,
-      child: InkWell(
-        onTap: widget.onTap,
-        onHighlightChanged: (v) => setState(() => _pressed = v),
-        onFocusChange: (v) => setState(() => _focused = v),
-        borderRadius: BorderRadius.circular(_pressed ? 16 : 28),
-        child: SizedBox(
-          width: 88,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: LockoutTheme.spaceSm),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  height: 48,
-                  child: Center(
-                    child: AnimatedContainer(
-                      duration: tier.durationFor(context),
-                      curve: tier.curve,
-                      width: widget.selected ? 44 : 34,
-                      height: widget.selected ? 44 : 34,
-                      decoration: ShapeDecoration(
-                        color: widget.accent.accent,
-                        shape: LockoutShapeBorder(
-                          LockoutShape.training,
-                          morphTo: LockoutShape.circle,
-                          progress: _pressed || _focused ? 1 : 0,
-                          side: widget.selected || _focused
-                              ? BorderSide(color: colors.onSurface, width: 2)
-                              : BorderSide.none,
-                        ),
-                      ),
-                      child: widget.selected
-                          ? Icon(
-                              Icons.check,
-                              size: 18,
-                              color: widget.accent.ink,
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: LockoutTheme.spaceXs),
-                ExcludeSemantics(
-                  child: Text(
-                    widget.accent.name,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Marks a `_section` extra as a card or a grouped list, so it takes the 16dp
-/// margin rather than the 20dp one text and controls take.
-///
-/// A pass-through marker rather than a wrapper that paints anything: the
-/// child decides how it looks, this decides only which margin `_section`
-/// gives it. It is the one thing a bare `Widget` cannot tell the frame about
-/// itself — `extra is NvGroupedList` would answer for one case and miss the
-/// two `Container` cards in the Food section, which are grouped-list-shaped
-/// surfaces without being that type.
-///
-/// Only works as a direct element of `extras`. Wrapped in anything else it is
-/// not seen, and the card silently takes the 20dp text margin.
+/// Marks a section extra that takes the card margin rather than the text one.
 class _CardMargin extends StatelessWidget {
   final Widget child;
 

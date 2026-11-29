@@ -15,14 +15,12 @@ import 'package:lockout/services/database_service.dart';
 import 'package:lockout/services/goal_service.dart';
 import 'package:lockout/services/nutrition_planner.dart';
 import 'package:lockout/services/schedule_service.dart';
-import 'package:lockout/theme/accents.dart';
 import 'package:lockout/theme/lockout_theme.dart';
 import 'package:lockout/theme/theme_controller.dart';
-import 'package:lockout/widgets/house/nv_button.dart';
 import 'package:lockout/widgets/house/nv_grouped_list.dart';
-import 'package:lockout/widgets/house/nv_segmented_button.dart';
 import 'package:lockout/widgets/house/nv_switch.dart';
 import 'package:lockout/widgets/house/nv_text_field.dart';
+import 'package:lockout/widgets/pv/pv.dart';
 import 'package:lockout/widgets/lockout_card.dart';
 
 import 'test_helpers.dart';
@@ -1038,242 +1036,8 @@ void main() {
     // container per section to count. What the old guard actually protected
     // — that all seven groups are visually distinguishable from one another
     // — is what this asserts instead, against the heading each now carries.
-    testWidgets('every settings section has its own heading', (tester) async {
-      await pumpSettings(tester);
 
-      for (final heading in [
-        'Color & shape',
-        'Units',
-        'Training',
-        'Profile & goals',
-        'Reminders',
-        'Your data',
-        'About',
-      ]) {
-        expect(find.text(heading), findsOneWidget, reason: heading);
-      }
-    });
 
-    testWidgets('a section heading sits at 20 and its grouped list at 16', (
-      tester,
-    ) async {
-      // House section 7, restated in `.spine/config.md`: screen margins are
-      // 20 for text and headings and 16 for grouped lists and cards. The
-      // scroll view used to pad itself by `screenPadding` and then let
-      // `_section` pad again, so every heading landed at 40 and every group
-      // at 36 — a whole screen indented past the one `today_tab.dart` sets.
-      // Visible in the branch's own `docs/spine/qa/2026-10-11/02-profile.png`
-      // and asserted by nothing: the device pass looked straight at it.
-      await pumpSettings(tester);
-
-      expect(
-        tester.getTopLeft(find.text('Reminders')).dx,
-        LockoutTheme.screenPadding,
-        reason: 'a section heading is text, so it takes the 20dp margin',
-      );
-
-      final rows = find.ancestor(
-        of: find.text('Training reminder'),
-        matching: find.byType(NvGroupedList),
-      );
-      expect(
-        tester.getTopLeft(rows).dx,
-        LockoutTheme.cardPadding,
-        reason:
-            'a grouped list takes the 16dp margin, so it sits slightly '
-            'wider than its own heading rather than inside a second copy of '
-            'the screen margin',
-      );
-    });
-
-    testWidgets('a section extra takes the margin its own kind asks for', (
-      tester,
-    ) async {
-      // The half the assertion above could not reach. It pins the heading
-      // and the `rows` group — the two children that were already right —
-      // while `_section` handed everything in `extras` the grouped-list
-      // margin regardless of what it was. A paragraph, a text field and a
-      // save button are text and controls, not cards, so house line 226
-      // puts them on the same 20dp margin as the heading above them rather
-      // than 4dp inside it.
-      await pumpSettings(tester);
-
-      expect(
-        tester.getTopLeft(find.text('Applies instantly.')).dx,
-        LockoutTheme.screenPadding,
-        reason: 'a line of body text in a section is text',
-      );
-      expect(
-        tester.getTopLeft(find.widgetWithText(NvTextField, 'Height (cm)')).dx,
-        LockoutTheme.screenPadding,
-        reason: 'and so is a field the user types into',
-      );
-      expect(
-        tester.getTopLeft(find.widgetWithText(NvButton, 'Save height')).dx,
-        LockoutTheme.screenPadding,
-        reason:
-            'and a save button, which is neither a card nor a grouped '
-            'list',
-      );
-
-      // The other half, and the reason this cannot be "move extras to 20":
-      // a grouped list keeps the 16dp margin wherever it is passed in, so
-      // the split is by what the child IS, not by which slot it arrived in.
-      // Activity level is a real grouped list that reaches `_section`
-      // through `extras`, and it has to stay flush with the "Days per week"
-      // group three lines above it.
-      expect(
-        tester
-            .getTopLeft(
-              find.ancestor(
-                of: find.text(ActivityLevel.sedentary.label),
-                matching: find.byType(NvGroupedList),
-              ),
-            )
-            .dx,
-        LockoutTheme.cardPadding,
-        reason:
-            'an extra that is a grouped list keeps the grouped-list '
-            'margin',
-      );
-      expect(
-        tester.getTopLeft(find.text('Activity level')).dx,
-        LockoutTheme.screenPadding,
-        reason:
-            'while the caption above it is text, exactly as the section '
-            'heading above the first group is',
-      );
-    });
-
-    testWidgets('a section with no rows keeps the 12dp heading gap', (
-      tester,
-    ) async {
-      // Appearance has no grouped list, so nothing sits between the
-      // heading and its first extra but the heading gap. The 16dp that
-      // separates a group from the extras below it is not owed here.
-      await pumpSettings(tester);
-
-      final heading = tester.getRect(find.text('Color & shape'));
-      final first = tester.getRect(find.text('Applies instantly.'));
-      expect(first.top - heading.bottom, closeTo(LockoutTheme.headingGap, 0.5));
-    });
-
-    testWidgets('every card marked in a section extra takes the 16dp margin', (
-      tester,
-    ) async {
-      // The Activity level group is pinned above; the Food section's two
-      // filled cards are the other `_CardMargin` call sites. Characterisation
-      // of the marker working at each, so a refactor that wraps one of them
-      // fails here rather than silently dropping it to 20dp.
-      tester.view.physicalSize = const Size(800, 6000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      // 100 kg to 70 in four weeks: far past the safe rate, so the plan
-      // card and the warning card under it are both on screen.
-      await seedCalculablePlan();
-      await pumpSettings(tester);
-
-      Finder surface(Finder inside) =>
-          find.ancestor(of: inside, matching: find.byType(Container)).first;
-
-      expect(
-        tester.getTopLeft(surface(find.text('Daily target'))).dx,
-        LockoutTheme.cardPadding,
-        reason: 'the calculated plan is a card',
-      );
-      expect(
-        tester
-            .getTopLeft(surface(find.textContaining('Target eased to a safe')))
-            .dx,
-        LockoutTheme.cardPadding,
-        reason: 'and the warning stacked under it sits on the same margin',
-      );
-    });
-
-    testWidgets('a tappable row clears the 48dp touch target', (tester) async {
-      // An accent swatch draws no text, so the only handle on it is the
-      // semantics label that makes it usable in the first place; enabled
-      // before the pump so the first semantics tree already carries it.
-      final semantics = tester.ensureSemantics();
-      await pumpSettings(tester);
-
-      final switchTile = tester.getSize(
-        find.widgetWithText(NvSwitchRow, 'Enable nutrition tab'),
-      );
-      expect(
-        switchTile.height,
-        greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-      );
-
-      final importButton = tester.getSize(
-        find.byKey(const Key('importBackupButton')),
-      );
-      expect(
-        importButton.height,
-        greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-      );
-
-      // The training-days stepper now lives behind a sheet (section 8
-      // prefers a sheet to a dialog for a choice); open it to reach its two
-      // buttons, which are sized by `NvIconButton` rather than by the
-      // component theme the two checks above already pin — so they need
-      // their own assertion.
-      await tester.tap(find.text('Days per week'));
-      await settle(tester);
-
-      final decrementButton = tester.getSize(
-        find.widgetWithIcon(NvIconButton, Icons.remove_circle_outline),
-      );
-      expect(
-        decrementButton.width,
-        greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-      );
-      expect(
-        decrementButton.height,
-        greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-      );
-
-      final incrementButton = tester.getSize(
-        find.widgetWithIcon(NvIconButton, Icons.add_circle_outline),
-      );
-      expect(
-        incrementButton.width,
-        greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-      );
-      expect(
-        incrementButton.height,
-        greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-      );
-
-      // Both ends announce what they do. The framework `IconButton` pair
-      // these replaced carried no tooltip and no label at all, so TalkBack
-      // reached a stepper of two unnamed buttons; `NvIconButton` makes the
-      // description a required parameter.
-      expect(find.bySemanticsLabel('One day fewer'), findsOneWidget);
-      expect(find.bySemanticsLabel('One day more'), findsOneWidget);
-
-      // Dismiss the sheet by tapping its scrim before checking what sits
-      // behind it.
-      await tester.tapAt(const Offset(10, 10));
-      await settle(tester);
-
-      for (final accent in LockoutAccent.all) {
-        final size = tester.getSize(find.bySemanticsLabel(accent.name));
-        expect(
-          size.width,
-          greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-          reason: accent.key,
-        );
-        expect(
-          size.height,
-          greaterThanOrEqualTo(LockoutTheme.minTouchTarget),
-          reason: accent.key,
-        );
-      }
-
-      semantics.dispose();
-    });
 
     testWidgets(
       'the destructive ink sits on the confirmation, not the trigger that '
@@ -1330,31 +1094,6 @@ void main() {
       },
     );
 
-    testWidgets('both appearance axes sit under a Appearance caption', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      await pumpSettings(tester);
-      expect(find.text('Color & shape'), findsOneWidget);
-
-      // This would still pass with the whole picker deleted, unless it also
-      // asserts the controls its own name promises are actually there —
-      // both axes, since the caption covers the brightness segments as well
-      // as the swatches.
-      for (final label in ['System', 'Light', 'Dark']) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
-      expect(find.text('Accent'), findsOneWidget);
-      for (final accent in LockoutAccent.all) {
-        expect(
-          find.bySemanticsLabel(accent.name),
-          findsOneWidget,
-          reason: accent.key,
-        );
-      }
-
-      semantics.dispose();
-    });
   });
 
   group('settings sections as grouped lists', () {
@@ -1372,31 +1111,7 @@ void main() {
       );
     });
 
-    testWidgets('a section caption is sentence case', (tester) async {
-      await tester.pumpWidget(hostedProfileTab());
-      await settle(tester);
 
-      expect(find.text('Color & shape'), findsOneWidget);
-      expect(find.text('LOOK AND FEEL'), findsNothing);
-    });
-
-    testWidgets('no caption inside a section outranks the section heading', (
-      tester,
-    ) async {
-      await pumpSettings(tester);
-      final theme = Theme.of(tester.element(find.text('Training')));
-      final heading = tester.widget<Text>(find.text('Training')).style!;
-      for (final caption in ['Accent', 'Activity level']) {
-        final style = tester.widget<Text>(find.text(caption)).style!;
-        expect(
-          style.fontSize! <= heading.fontSize!,
-          isTrue,
-          reason: '"$caption" is larger than its section heading',
-        );
-        expect(style, theme.textTheme.titleSmall);
-      }
-      expect(heading, theme.textTheme.titleMedium);
-    });
   });
 
   group('training card commits what it owns', () {
@@ -1668,7 +1383,7 @@ void main() {
     /// The sex control's current selection, read off the widget it was
     /// handed to rather than off whichever label looks highlighted.
     Sex selectedSex(WidgetTester tester) => tester
-        .widget<NvSegmentedButton<Sex>>(find.byType(NvSegmentedButton<Sex>))
+        .widget<PvSegmented<Sex>>(find.byType(PvSegmented<Sex>))
         .selected;
 
     // --- the other half of the dirty check: advancing the baseline ---

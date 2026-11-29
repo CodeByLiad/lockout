@@ -3,19 +3,75 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/backup_service.dart';
 import '../services/display_units.dart';
+import '../services/goal_service.dart';
 import '../services/notification_service.dart';
 import '../services/nutrition_planner.dart';
 import '../services/profile_setup_service.dart';
 import '../services/units.dart';
-import '../theme/lockout_shapes.dart';
+import '../theme/lockout_colors.dart';
 import '../theme/theme_controller.dart';
-import '../widgets/house/nv_button.dart';
 import '../widgets/house/nv_dialog.dart';
-import '../widgets/house/nv_expressive.dart';
-import '../widgets/house/nv_grouped_list.dart';
-import '../widgets/house/nv_segmented_button.dart';
-import '../widgets/house/nv_setup_header.dart';
-import '../widgets/house/nv_wavy_progress.dart';
+import '../widgets/pv/pv.dart';
+import 'plan_builder_screen.dart';
+
+/// A plain centred message with an optional action, for the loading and
+/// failure states the gate and the setup screen share.
+class _StatusPage extends StatelessWidget {
+  const _StatusPage({
+    required this.title,
+    this.message,
+    this.action,
+    this.onPressed,
+  });
+
+  final String title;
+  final String? message;
+  final String? action;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      backgroundColor: c.canvas,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: text.titleLarge, textAlign: TextAlign.center),
+                if (message != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    message!,
+                    style: text.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                if (action != null) ...[
+                  const SizedBox(height: 20),
+                  PvPillButton(label: action!, onPressed: onPressed),
+                ] else ...[
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: 160,
+                    child: LinearProgressIndicator(
+                      color: c.primary,
+                      backgroundColor: c.track,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// The app is not mounted until a valid saved profile exists.
 class ProfileGate extends StatefulWidget {
@@ -46,29 +102,15 @@ class _ProfileGateState extends State<ProfileGate> {
     future: _load,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return NvPage(
-          title: 'Your profile',
-          children: [
-            NvEmpty(
-              title: 'Could not load your profile',
-              message:
-                  'Your saved data has not been changed. Retry to continue.',
-              icon: Icons.error_outline_rounded,
-              action: 'Retry',
-              onPressed: _reload,
-            ),
-          ],
+        return _StatusPage(
+          title: 'Could not load your profile',
+          message: 'Your saved data has not been changed. Retry to continue.',
+          action: 'Retry',
+          onPressed: _reload,
         );
       }
       if (!snapshot.hasData) {
-        return const NvPage(
-          title: 'Your profile',
-          children: [
-            Text('Loading your details…'),
-            SizedBox(height: 20),
-            NvWavyProgress(value: 0),
-          ],
-        );
+        return const _StatusPage(title: 'Loading your details…');
       }
       if (!snapshot.data!.needsSetup) return widget.child;
       return ProfileSetupScreen(onCompleted: _reload);
@@ -77,6 +119,9 @@ class _ProfileGateState extends State<ProfileGate> {
 }
 
 /// Required setup and the unified later profile editor use the same fields.
+///
+/// First launch: Welcome, three steps (You, Body & goal, Activity & review),
+/// then Targets. Editing shows only the three steps.
 class ProfileSetupScreen extends StatefulWidget {
   final VoidCallback onCompleted;
   final bool editing;
@@ -96,6 +141,7 @@ class ProfileSetupScreen extends StatefulWidget {
 class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     with WidgetsBindingObserver {
   static const _textKeys = [
+    'name',
     'age',
     'weight',
     'height_cm',
@@ -105,6 +151,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     'weeks',
     'days',
   ];
+  static const _last = ProfileSetupService.stepCount - 1;
   final _service = ProfileSetupService();
   final _scroll = ScrollController();
   final _fields = <String, TextEditingController>{};
@@ -118,7 +165,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       _returnToReview = false,
       _finished = false,
       _draftFailed = false,
-      _allowExit = false;
+      _allowExit = false,
+      _welcome = false,
+      _targets = false;
+  NutritionPlan? _plan;
+  int? _targetKcal;
+  String _doneName = '';
   String? _error;
   Future<void> _writes = Future.value();
   ProfileSetupDraft _draft({int? step}) => ProfileSetupDraft(
@@ -171,6 +223,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         _error = null;
         _submitted = false;
         _returnToReview = false;
+        // A resumed draft past the first page skips the welcome.
+        _welcome = !widget.editing && state.needsSetup && _step == 0;
       });
     } catch (_) {
       if (mounted) {
@@ -306,11 +360,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   Future<void> _back() async {
     if (_busy) return;
-    if (_returnToReview) {
-      await _move(4);
+    if (_targets) {
+      widget.onCompleted();
       return;
     }
-    if (widget.editing && _step == 4) {
+    if (_returnToReview) {
+      await _move(_last);
+      return;
+    }
+    if (_step > 0) {
+      await _move(_step - 1);
+      return;
+    }
+    if (widget.editing) {
       await _persist();
       if (!mounted) return;
       setState(() => _allowExit = true);
@@ -318,8 +380,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       if (mounted) Navigator.of(context).pop();
       return;
     }
-    if (_step > 0) {
-      await _move(_step - 1);
+    if (!_welcome) {
+      await _persist();
+      if (mounted) setState(() => _welcome = true);
       return;
     }
     await _persist();
@@ -329,15 +392,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   Future<void> _next() async {
     if (_busy || _finished) return;
     setState(() => _submitted = true);
-    if (_step == 4) {
+    if (_step == _last) {
       await _finish();
       return;
     }
     if (_draft().errorsAt(_step).isNotEmpty) return;
-    if (_step < 4) {
-      await _move(_returnToReview ? 4 : _step + 1);
-      return;
-    }
+    await _move(_returnToReview ? _last : _step + 1);
   }
 
   Future<void> _finish() async {
@@ -345,10 +405,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     final errors = draft.errors;
     if (errors.isNotEmpty) {
       final page = List.generate(
-        4,
+        ProfileSetupService.stepCount,
         (i) => i,
       ).firstWhere((i) => draft.errorsAt(i).isNotEmpty);
-      await _move(page, returnToReview: true);
+      if (page != _step) await _move(page, returnToReview: true);
       if (mounted) setState(() => _submitted = true);
       return;
     }
@@ -375,10 +435,35 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (_finished && mounted) {
+    if (!_finished || !mounted) return;
+    if (widget.editing) {
       await WidgetsBinding.instance.endOfFrame;
       if (mounted) widget.onCompleted();
+      return;
     }
+    // First launch ends on the targets page; the profile is already saved,
+    // so a failure to compute targets only hides the numbers.
+    NutritionPlan? plan;
+    int? kcal;
+    try {
+      final snap = await GoalService.instance.snapshot();
+      plan = snap.nutrition;
+      kcal = snap.calorieTarget;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _targets = true;
+      _plan = plan;
+      _targetKcal = kcal;
+      _doneName = draft['name'].trim();
+    });
+  }
+
+  Future<void> _buildPlan() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PlanBuilderScreen()),
+    );
+    if (mounted) widget.onCompleted();
   }
 
   Future<void> _restore() async {
@@ -433,435 +518,772 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     }
   }
 
+  // --- PIECES ---
+
+  String? _errorText(String key) =>
+      _submitted ? _draft().errors[key] : null;
+
+  Widget _errorLine(String key) {
+    final message = _errorText(key);
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, left: 4),
+      child: Text(
+        message,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.error,
+        ),
+      ),
+    );
+  }
+
   Widget _input(
     String key,
     String label, {
     String? errorKey,
     bool decimal = false,
-  }) => NvField(
-    controller: _fields[key]!,
-    label: label,
-    keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-    errorText: _submitted ? _draft().errors[errorKey ?? key] : null,
-  );
-  Widget _errorFor(String key) => _submitted && _draft().errors.containsKey(key)
-      ? Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            _draft().errors[key]!,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
-          ),
-        )
-      : const SizedBox.shrink();
-  Widget _intro(String title, String body, IconData icon, LockoutShape shape) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NvIconBadge(
-            icon: icon,
-            shape: shape,
-            size: 72,
-            tone: _step.isEven ? NvTone.primary : NvTone.secondary,
-          ),
-          const SizedBox(height: 20),
-          Text(title, style: Theme.of(context).textTheme.displaySmall),
-          const SizedBox(height: 12),
-          Text(body, style: Theme.of(context).textTheme.bodyLarge),
-          const SizedBox(height: 28),
-        ],
-      );
-  Widget _about() => Column(
+    String? suffix,
+    TextInputType? keyboard,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _intro(
-        'Make it yours',
-        'A few details to build your starting plan. Everything stays on your device.',
-        Icons.person_outline_rounded,
-        LockoutShape.flower,
+      PvField(
+        controller: _fields[key]!,
+        label: label,
+        suffix: suffix,
+        keyboardType:
+            keyboard ?? TextInputType.numberWithOptions(decimal: decimal),
+        textInputAction: TextInputAction.next,
       ),
-      _input('age', 'Age (years)'),
-      const SizedBox(height: 24),
-      Text(
-        'Sex for calorie estimates',
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      const SizedBox(height: 12),
-      NvSegmentedButton<String?>(
-        segments: const [
-          NvSegment(value: 'male', label: 'Male'),
-          NvSegment(value: 'female', label: 'Female'),
-        ],
-        selected: _choices['sex']?.isEmpty ?? true ? null : _choices['sex'],
-        onChanged: (v) => _choose('sex', v),
-      ),
-      _errorFor('sex'),
-      const SizedBox(height: 12),
-      const Text('Used by the calorie equation. You can edit this later.'),
+      _errorLine(errorKey ?? key),
     ],
   );
-  Widget _measurements() {
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    child: Text(text, style: Theme.of(context).textTheme.labelMedium),
+  );
+
+  Widget _title(String title, [String? body]) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: text.headlineMedium),
+          ),
+          if (body != null) ...[
+            const SizedBox(height: 8),
+            Text(body, style: text.bodyMedium),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _you() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _title(
+        'Tell us about you',
+        'We use this to estimate your daily calories. It never leaves your phone.',
+      ),
+      _input(
+        'name',
+        'What should we call you?',
+        keyboard: TextInputType.name,
+      ),
+      const SizedBox(height: 16),
+      _input('age', 'Age', suffix: 'years'),
+      const SizedBox(height: 16),
+      _label('Sex, for the calorie formula'),
+      PvSegmented<String>(
+        label: 'Sex, for the calorie formula',
+        options: const [('male', 'Male'), ('female', 'Female')],
+        selected: _choices['sex'] ?? '',
+        onChanged: (v) => _choose('sex', v),
+      ),
+      _errorLine('sex'),
+    ],
+  );
+
+  /// The unit toggle sits right-aligned above its field; the field carries
+  /// the label.
+  Widget _unitRow(String label, Widget toggle) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: SizedBox(width: 132, child: toggle),
+    ),
+  );
+
+  String? get _paceHint {
     final d = _draft();
+    final weeks = int.tryParse(d['weeks']);
+    if (d.weightKg == null || d.targetKg == null || weeks == null || weeks < 1) {
+      return null;
+    }
+    final perWeekKg = (d.targetKg! - d.weightKg!).abs() / weeks;
+    if (perWeekKg < .01) return 'Holding steady at your current weight';
+    final shown = d.weightUnit == 'lb' ? Units.kgToLb(perWeekKg) : perWeekKg;
+    return 'About ${shown.toStringAsFixed(2)} ${d.weightUnit} a week';
+  }
+
+  Widget _body() {
+    final d = _draft();
+    final pace = _paceHint;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _intro(
-          'Your starting point',
-          'Log your current weight and height together.',
-          Icons.monitor_weight_outlined,
-          LockoutShape.pentagon,
+        _title('Your body and goal'),
+        _unitRow(
+          'Height',
+          PvSegmented<String>(
+            label: 'Height unit',
+            options: const [('cm', 'cm'), ('ft', 'ft')],
+            selected: d.heightUnit,
+            onChanged: _heightUnit,
+          ),
         ),
-        Text('Current weight', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
-        NvSegmentedButton<String>(
-          segments: const [
-            NvSegment(value: 'kg', label: 'kg'),
-            NvSegment(value: 'lb', label: 'lb'),
-          ],
-          selected: d.weightUnit,
-          onChanged: _weightUnit,
-        ),
-        const SizedBox(height: 12),
-        _input('weight', 'Weight (${d.weightUnit})', decimal: true),
-        const NvHeading('Height'),
-        NvSegmentedButton<String>(
-          segments: const [
-            NvSegment(value: 'cm', label: 'cm'),
-            NvSegment(value: 'ft', label: 'ft / in'),
-          ],
-          selected: d.heightUnit,
-          onChanged: _heightUnit,
-        ),
-        const SizedBox(height: 12),
         if (d.heightUnit == 'cm')
-          _input('height_cm', 'Height (cm)', errorKey: 'height', decimal: true)
+          _input(
+            'height_cm',
+            'Height',
+            errorKey: 'height',
+            decimal: true,
+            suffix: 'cm',
+          )
         else
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _input('height_ft', 'Height (ft)', errorKey: 'height'),
+                child: _input(
+                  'height_ft',
+                  'Height (ft)',
+                  errorKey: 'height',
+                  suffix: 'ft',
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _input(
-                  'height_in',
-                  'Height (in)',
-                  errorKey: 'height',
-                  decimal: true,
+                child: PvField(
+                  controller: _fields['height_in']!,
+                  label: 'Height (in)',
+                  suffix: 'in',
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                 ),
               ),
             ],
           ),
+        const SizedBox(height: 16),
+        _unitRow(
+          'Weight now',
+          PvSegmented<String>(
+            label: 'Weight unit',
+            options: const [('kg', 'kg'), ('lb', 'lb')],
+            selected: d.weightUnit,
+            onChanged: _weightUnit,
+          ),
+        ),
+        _input('weight', 'Weight now', decimal: true, suffix: d.weightUnit),
+        const SizedBox(height: 16),
+        _label('Goal'),
+        PvSegmented<String>(
+          label: 'Goal',
+          options: const [
+            ('lose', 'Lose fat'),
+            ('maintain', 'Maintain'),
+            ('gain', 'Build'),
+          ],
+          selected: _direction ?? '',
+          onChanged: _goal,
+        ),
+        const SizedBox(height: 16),
+        _input(
+          'target_weight',
+          'Target weight',
+          decimal: true,
+          suffix: d.weightUnit,
+        ),
+        const SizedBox(height: 16),
+        _input('weeks', 'By', suffix: 'weeks'),
+        if (pace != null) ...[
+          const SizedBox(height: 16),
+          PvTile(
+            tone: PvTileTone.blue,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.speed_rounded,
+                  color: LockoutColors.of(context).onTile,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    pace,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: LockoutColors.of(context).onTile,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Text(
           widget.editing
               ? 'A changed weight adds a measurement without rewriting your history.'
               : 'This becomes your first measurement when you finish setup.',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
     );
   }
 
-  Widget _goalPage() {
+  Widget _activity() {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
     final d = _draft();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _intro(
-          'Where do you want to go?',
-          'Choose a target and a timeframe that work for you.',
-          Icons.track_changes_rounded,
-          LockoutShape.clover4Leaf,
-        ),
-        NvSegmentedButton<String?>(
-          segments: const [
-            NvSegment(value: 'lose', label: 'Lose'),
-            NvSegment(value: 'maintain', label: 'Maintain'),
-            NvSegment(value: 'gain', label: 'Gain'),
-          ],
-          selected: _direction,
-          onChanged: _goal,
-        ),
-        const SizedBox(height: 20),
-        _input(
-          'target_weight',
-          'Target weight (${d.weightUnit})',
-          decimal: true,
-        ),
-        const SizedBox(height: 16),
-        _input('weeks', 'Timeframe (weeks)'),
-        const SizedBox(height: 20),
-        NvSurface(
-          tone: NvTone.tertiary,
-          child: Text('Starting weight: ${d['weight']} ${d.weightUnit}'),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Your estimates will explain if the requested pace needs adjusting.',
-        ),
-      ],
-    );
-  }
-
-  Widget _activity() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _intro(
-        'Fit your real life',
-        'Your usual activity helps estimate your starting targets.',
-        Icons.directions_walk_rounded,
-        LockoutShape.arch,
-      ),
-      NvGroupedList(
-        children: [
-          for (final level in ActivityLevel.values)
-            NvListItem(
-              title: level.label,
-              supporting: level.blurb,
-              leading: NvIconBadge(
-                icon: _choices['activity'] == level.name
-                    ? Icons.check_rounded
-                    : Icons.circle_outlined,
-                shape: LockoutShape.gem,
-                tone: _choices['activity'] == level.name
-                    ? NvTone.primary
-                    : NvTone.secondary,
-              ),
-              onTap: () => _choose('activity', level.name),
-            ),
-        ],
-      ),
-      _errorFor('activity'),
-      const NvHeading('Training days per week'),
-      Row(
+    final days = int.tryParse(_fields['days']!.text);
+    final sex = switch (d['sex']) {
+      'female' => 'female',
+      'male' => 'male',
+      _ => 'sex not set',
+    };
+    final height = d.heightCm;
+    final you = [
+      if (d['name'].isNotEmpty) d['name'],
+      if (d['age'].isNotEmpty) d['age'],
+      sex,
+    ].join(' · ');
+    Widget summary(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NvShapeButton(
-            icon: Icons.remove_rounded,
-            label: 'Fewer training days',
-            onPressed: () => _adjustDays(-1),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: _input('days', 'Days')),
-          const SizedBox(width: 12),
-          NvShapeButton(
-            icon: Icons.add_rounded,
-            label: 'More training days',
-            onPressed: () => _adjustDays(1),
-          ),
+          SizedBox(width: 64, child: Text(label, style: text.labelMedium)),
+          Expanded(child: Text(value, style: text.titleSmall)),
         ],
       ),
-      const SizedBox(height: 12),
-      const Text('You can build your routine after setup.'),
-    ],
-  );
-  void _adjustDays(int delta) {
-    final now = int.tryParse(_fields['days']!.text) ?? 0;
-    _fields['days']!.text = '${(now + delta).clamp(1, 7)}';
-  }
-
-  Widget _review() {
-    final d = _draft();
-    final age = d['age'];
-    final sex = d['sex'] == 'female'
-        ? 'Female'
-        : d['sex'] == 'male'
-        ? 'Male'
-        : 'Not set';
-    final height = d.heightCm;
-    final level = ActivityLevel.values
-        .where((v) => v.name == d['activity'])
-        .firstOrNull;
-    Widget editRow(String title, String value, int page) => NvListItem(
-      title: title,
-      supporting: value,
-      trailing: NvButton(
-        variant: NvButtonVariant.text,
-        label: 'Edit',
-        onPressed: () => _move(page, returnToReview: true),
-      ),
-      onTap: () => _move(page, returnToReview: true),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _intro(
-          'Review your details',
-          'Confirm your starting point before we save it.',
-          Icons.check_rounded,
-          LockoutShape.achievement,
-        ),
-        const NvHeading('About you'),
-        NvGroupedList(
-          children: [
-            editRow('Age and sex', '$age years · $sex', 0),
-            editRow(
-              'Current measurements',
-              '${d['weight']} ${d.weightUnit} · ${height == null ? 'Not set' : Units.formatHeight(height, d.heightUnit)}',
-              1,
+        _title('How active are you?'),
+        for (final level in ActivityLevel.values) ...[
+          Semantics(
+            selected: _choices['activity'] == level.name,
+            child: PvCard(
+              color: _choices['activity'] == level.name ? c.primarySoft : null,
+              radius: 22,
+              onTap: () => _choose('activity', level.name),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(level.label, style: text.titleSmall),
+                        Text(level.blurb, style: text.bodySmall),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _choices['activity'] == level.name
+                        ? Icons.check_circle_rounded
+                        : Icons.circle_outlined,
+                    color: _choices['activity'] == level.name
+                        ? c.primary
+                        : c.muted,
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        _errorLine('activity'),
+        const SizedBox(height: 12),
+        PvCard(
+          child: Row(
+            children: [
+              Expanded(
+                child: Text('Training days a week', style: text.titleSmall),
+              ),
+              PvStepper(
+                value: days ?? 0,
+                min: 1,
+                max: 7,
+                semanticNoun: 'training days',
+                onChanged: (v) => _fields['days']!.text = '$v',
+              ),
+            ],
+          ),
         ),
-        const NvHeading('Your goal'),
-        NvGroupedList(
-          children: [
-            editRow(
-              'Target weight',
-              '${d['target_weight']} ${d.weightUnit}',
-              2,
-            ),
-            editRow('Timeframe', '${d['weeks']} weeks', 2),
-          ],
-        ),
-        const NvHeading('Your activity'),
-        NvGroupedList(
-          children: [
-            editRow(
-              level?.label ?? 'Choose your activity',
-              '${d['days']} training days per week',
-              3,
-            ),
-          ],
-        ),
+        _errorLine('days'),
         const SizedBox(height: 24),
-        const Text(
-          'Saved only on this device. You can edit these details later in Profile.',
+        PvSectionHeader(
+          title: 'Check your details',
+          actionLabel: 'Edit',
+          onAction: () => _move(0, returnToReview: true),
+        ),
+        const SizedBox(height: 8),
+        PvCard(
+          child: Column(
+            children: [
+              summary('You', you),
+              summary(
+                'Body',
+                '${height == null ? 'Height not set' : Units.formatHeight(height, d.heightUnit)} · '
+                    '${d['weight'].isEmpty ? 'Weight not set' : '${d['weight']} ${d.weightUnit}'}',
+              ),
+              summary(
+                'Goal',
+                '${d['target_weight'].isEmpty ? 'Target not set' : '${d['target_weight']} ${d.weightUnit}'}'
+                    ' in ${d['weeks'].isEmpty ? '?' : d['weeks']} weeks',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Saved only on this device. You can edit these details later in Settings.',
+          style: text.bodySmall,
         ),
       ],
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (_loading) {
-      return const NvPage(
-        title: 'Your profile',
-        children: [
-          Text('Loading your details…'),
-          SizedBox(height: 20),
-          NvWavyProgress(value: 0),
-        ],
-      );
-    }
-    if (_baseline.isEmpty) {
-      return NvPage(
-        title: 'Your profile',
-        children: [
-          NvEmpty(
-            title: 'Could not load your details',
-            message: _error ?? 'Retry to continue.',
-            icon: Icons.error_outline_rounded,
-            action: 'Retry',
-            onPressed: _load,
-          ),
-        ],
-      );
-    }
-    return PopScope(
-      canPop: _allowExit,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) unawaited(_back());
-      },
-      child: Scaffold(
-        backgroundColor: theme.colorScheme.surface,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                child: NvSetupHeader(step: _step + 1),
-              ),
+  Widget _progress() {
+    final c = LockoutColors.of(context);
+    final n = _step + 1;
+    return Semantics(
+      label: 'Setup progress',
+      value: 'Step $n of ${ProfileSetupService.stepCount}',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            for (var i = 0; i < ProfileSetupService.stepCount; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
               Expanded(
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                  child: AbsorbPointer(
-                    absorbing: _busy,
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 250),
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i <= _step ? c.primary : c.track,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _welcomePage() {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    Widget feature(IconData icon, PvTileTone tone, String label) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          PvTile(
+            tone: tone,
+            radius: 14,
+            padding: const EdgeInsets.all(10),
+            child: Icon(icon, size: 20, color: c.onTile),
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Text(label, style: text.titleSmall)),
+        ],
+      ),
+    );
+    return Scaffold(
+      backgroundColor: c.canvas,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: PvSunsetGlow(
+              size: Size(360, 300),
+              alignment: Alignment.topRight,
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        switch (_step) {
-                          0 => _about(),
-                          1 => _measurements(),
-                          2 => _goalPage(),
-                          3 => _activity(),
-                          _ => _review(),
-                        },
+                        PvTile(
+                          tone: PvTileTone.lilac,
+                          radius: 22,
+                          padding: const EdgeInsets.all(16),
+                          child: Icon(
+                            Icons.fitness_center_rounded,
+                            size: 32,
+                            color: c.onTile,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text('Lockout', style: text.titleMedium),
+                        const SizedBox(height: 8),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Train smart.\nStay private.',
+                            style: text.displaySmall,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Your plan, your sets and your food — on this phone only. No account, works offline.',
+                          style: text.bodyMedium,
+                        ),
+                        const SizedBox(height: 28),
+                        feature(
+                          Icons.calendar_view_week_rounded,
+                          PvTileTone.yellow,
+                          'Build your week in one screen',
+                        ),
+                        feature(
+                          Icons.play_circle_outline_rounded,
+                          PvTileTone.blue,
+                          'See how every exercise moves',
+                        ),
+                        feature(
+                          Icons.restaurant_rounded,
+                          PvTileTone.peach,
+                          'Eat to your goal, workouts included',
+                        ),
                         if (_error != null) ...[
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
                           Text(
                             _error!,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.error,
+                            style: text.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          NvButton(
-                            variant: NvButtonVariant.text,
-                            label: 'Reload saved details',
-                            onPressed: _busy ? null : _load,
                           ),
                         ],
                       ],
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_busy) ...[
-                      const NvWavyProgress(value: 0),
-                      const SizedBox(height: 12),
-                    ],
-                    Row(
-                      children: [
-                        if (_step > 0 || widget.editing) ...[
-                          Expanded(
-                            flex: 2,
-                            child: NvButton(
-                              variant: NvButtonVariant.tonal,
-                              label: 'Back',
-                              onPressed: _busy ? null : _back,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                        ],
-                        Expanded(
-                          flex: 3,
-                          child: NvButton(
-                            variant: NvButtonVariant.filled,
-                            label: _step == 4
-                                ? (widget.editing
-                                      ? 'Save profile'
-                                      : 'Finish setup')
-                                : (_returnToReview
-                                      ? 'Review changes'
-                                      : 'Continue'),
-                            onPressed: _busy ? null : _next,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_step == 0 && !widget.editing) ...[
-                      const SizedBox(height: 10),
-                      NvButton(
-                        variant: NvButtonVariant.text,
-                        label: 'Restore backup',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PvPillButton(
+                        label: 'Get started',
+                        expand: true,
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
+                                _welcome = false;
+                                _error = null;
+                              }),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
                         onPressed: _busy ? null : _restore,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        child: Text(
+                          'I have a backup to restore',
+                          style: text.labelLarge?.copyWith(color: c.primary),
+                        ),
                       ),
                     ],
-                  ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _targetsPage() {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final plan = _plan;
+    final name = _doneName.isEmpty ? 'there' : _doneName;
+    Widget macro(String grams, String label, PvTileTone tone) => Expanded(
+      child: PvTile(
+        tone: tone,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Column(
+          children: [
+            Text(grams, style: text.titleLarge?.copyWith(color: c.onTile)),
+            Text(label, style: text.labelMedium?.copyWith(color: c.onTile)),
+          ],
+        ),
+      ),
+    );
+    return Scaffold(
+      backgroundColor: c.canvas,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: PvSunsetGlow(
+              size: Size(360, 300),
+              alignment: Alignment.topCenter,
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: c.successSoft,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: 36,
+                              color: c.success,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            "You're all set, $name",
+                            style: text.headlineMedium,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Here's your daily target. Change it any time in Settings.",
+                          style: text.bodyMedium,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        if (_targetKcal != null)
+                          PvCard(
+                            child: Column(
+                              children: [
+                                Text('Eat about', style: text.labelMedium),
+                                Text(
+                                  '$_targetKcal',
+                                  style: text.displayMedium,
+                                ),
+                                Text('kcal', style: text.titleSmall),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Workouts add to this',
+                                  style: text.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (plan != null) ...[
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              macro(
+                                '${plan.proteinG}g',
+                                'Protein',
+                                PvTileTone.peach,
+                              ),
+                              const SizedBox(width: 8),
+                              macro(
+                                '${plan.carbG}g',
+                                'Carbs',
+                                PvTileTone.yellow,
+                              ),
+                              const SizedBox(width: 8),
+                              macro('${plan.fatG}g', 'Fat', PvTileTone.blue),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PvPillButton(
+                        label: 'Build my training plan',
+                        expand: true,
+                        onPressed: _buildPlan,
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: widget.onCompleted,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        child: Text(
+                          'Skip for now',
+                          style: text.labelLarge?.copyWith(color: c.primary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final theme = Theme.of(context);
+    if (_loading) {
+      return const _StatusPage(title: 'Loading your details…');
+    }
+    if (_baseline.isEmpty) {
+      return _StatusPage(
+        title: 'Could not load your details',
+        message: _error ?? 'Retry to continue.',
+        action: 'Retry',
+        onPressed: _load,
+      );
+    }
+    final Widget page;
+    if (_targets) {
+      page = _targetsPage();
+    } else if (_welcome) {
+      page = _welcomePage();
+    } else {
+      page = _stepsPage(c, theme);
+    }
+    return PopScope(
+      canPop: _allowExit && !_targets,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) unawaited(_back());
+      },
+      child: page,
+    );
+  }
+
+  Widget _stepsPage(LockoutColors c, ThemeData theme) {
+    final text = theme.textTheme;
+    return Scaffold(
+      backgroundColor: c.canvas,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 20, 8),
+              child: Row(
+                children: [
+                  PvIconCircle(
+                    icon: Icons.arrow_back_rounded,
+                    semanticLabel: 'Back',
+                    onPressed: _busy ? null : _back,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(child: _progress()),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              child: Text(
+                widget.editing
+                    ? 'Edit profile · Step ${_step + 1} of ${ProfileSetupService.stepCount}'
+                    : 'Step ${_step + 1} of ${ProfileSetupService.stepCount}',
+                style: text.labelMedium,
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: AbsorbPointer(
+                  absorbing: _busy,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      switch (_step) {
+                        0 => _you(),
+                        1 => _body(),
+                        _ => _activity(),
+                      },
+                      if (_error != null) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          _error!,
+                          style: text.bodyMedium?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _busy ? null : _load,
+                          child: const Text('Reload saved details'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_busy) ...[
+                    LinearProgressIndicator(
+                      color: c.primary,
+                      backgroundColor: c.track,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  PvPillButton(
+                    label: _step == _last
+                        ? (widget.editing ? 'Save changes' : 'Finish setup')
+                        : (_returnToReview ? 'Review changes' : 'Continue'),
+                    expand: true,
+                    onPressed: _busy ? null : _next,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

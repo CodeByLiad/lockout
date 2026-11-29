@@ -389,6 +389,16 @@ class LockoutTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
+      // Settings switches: card thumb on a primary track when on, the
+      // neutral track when off, with no outline in either state.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStatePropertyAll(c.card),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? c.primary : c.track,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Color(0x00000000)),
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: c.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),

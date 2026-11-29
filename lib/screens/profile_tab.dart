@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/lockout_colors.dart';
 import '../theme/lockout_theme.dart';
 import 'settings_screen.dart';
 
@@ -30,7 +31,7 @@ class ProfileTabState extends State<ProfileTab> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: LockoutColors.of(context).canvas,
       body: SafeArea(
         bottom: false,
         child: Column(

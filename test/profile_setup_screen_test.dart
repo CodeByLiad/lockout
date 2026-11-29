@@ -7,11 +7,12 @@ import 'package:lockout/services/profile_setup_service.dart';
 import 'overhaul_test_support.dart';
 import 'test_helpers.dart';
 import 'profile_setup_service_test.dart' show validProfile;
+import 'pv_onboarding_test.dart' show pvField;
 
 void main() {
   useTestDatabase();
   final db = DatabaseService.instance;
-  for (var step = 0; step < 5; step++) {
+  for (var step = 0; step < ProfileSetupService.stepCount; step++) {
     testWidgets('step $step fits narrow enlarged text and keyboard', (t) async {
       final service = ProfileSetupService();
       final state = await service.load();
@@ -36,11 +37,15 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
+        if (find.text('Get started').evaluate().isNotEmpty) {
+          await t.tap(find.text('Get started'));
+          await t.pumpAndSettle();
+        }
       }
 
       await show(0);
       expect(t.takeException(), isNull);
-      final footer = find.text(step == 4 ? 'Finish setup' : 'Continue');
+      final footer = find.text(step == 2 ? 'Finish setup' : 'Continue');
       expect(footer, findsOneWidget);
       await show(300);
       expect(t.takeException(), isNull);
@@ -59,36 +64,52 @@ void main() {
     );
   }
 
-  Future<void> basics(WidgetTester t) async {
-    await t.enterText(field('Age (years)'), '30');
-    await press(t, 'Male');
-    await press(t, 'Continue');
-    await t.enterText(field('Weight (kg)'), '80');
-    await t.enterText(field('Height (cm)'), '175');
-    await press(t, 'Continue');
-    await t.enterText(field('Target weight (kg)'), '75');
-    await t.enterText(field('Timeframe (weeks)'), '12');
-    await press(t, 'Continue');
-    await press(t, 'Moderately active');
-    await t.enterText(field('Days'), '4');
-    await press(t, 'Continue');
+  Future<void> enter(WidgetTester t, String label, String value) async {
+    await t.ensureVisible(pvField(label));
+    await t.enterText(pvField(label), value);
+    await t.pump();
   }
 
-  testWidgets('first launch stays gated until all five steps finish', (
+  Future<void> basics(WidgetTester t) async {
+    if (find.text('Get started').evaluate().isNotEmpty) {
+      await press(t, 'Get started');
+    }
+    await enter(t, 'Age', '30');
+    await press(t, 'Male');
+    await press(t, 'Continue');
+    await enter(t, 'Weight now', '80');
+    await enter(t, 'Height', '175');
+    await enter(t, 'Target weight', '75');
+    await enter(t, 'By', '12');
+    await press(t, 'Continue');
+    await press(t, 'Moderately active');
+    for (var i = 0; i < 4; i++) {
+      final more = find.bySemanticsLabel('More training days');
+      await t.ensureVisible(more);
+      await t.tap(more);
+      await t.pump();
+    }
+  }
+
+  testWidgets('first launch stays gated until all three steps finish', (
     t,
   ) async {
     await pumpPage(
       t,
       const ProfileGate(child: Scaffold(body: Text('App ready'))),
     );
-    expect(find.text('Make it yours'), findsOneWidget);
+    expect(find.text('Train smart.\nStay private.'), findsOneWidget);
     expect(find.text('App ready'), findsNothing);
+    await press(t, 'Get started');
     await press(t, 'Continue');
     expect(find.textContaining('Enter your age'), findsOneWidget);
     await basics(t);
-    expect(find.text('Review your details'), findsOneWidget);
+    expect(find.text('Check your details'), findsOneWidget);
     expect(await db.getBodyLogs(), isEmpty);
     await press(t, 'Finish setup');
+    await until(t, () => find.text('Skip for now').evaluate().isNotEmpty);
+    expect(find.text('App ready'), findsNothing);
+    await press(t, 'Skip for now');
     await until(t, () => find.text('App ready').evaluate().isNotEmpty);
     expect(find.text('App ready'), findsOneWidget);
     expect(await db.getBodyLogs(), hasLength(1));
@@ -97,52 +118,43 @@ void main() {
     t,
   ) async {
     await pumpPage(t, ProfileSetupScreen(onCompleted: () {}));
-    await t.enterText(field('Age (years)'), '33');
+    await press(t, 'Get started');
+    await enter(t, 'Age', '33');
     await press(t, 'Female');
     await press(t, 'Continue');
-    await t.enterText(field('Weight (kg)'), '64.2');
+    await enter(t, 'Weight now', '64.2');
     await t.pumpAndSettle();
     await t.pumpWidget(const SizedBox());
     await pumpPage(t, ProfileSetupScreen(onCompleted: () {}));
-    expect(find.text('Your starting point'), findsOneWidget);
-    expect(
-      t.widget<TextFormField>(field('Weight (kg)')).controller!.text,
-      '64.2',
-    );
-    await press(t, 'Back');
-    expect(
-      t.widget<TextFormField>(field('Age (years)')).controller!.text,
-      '33',
-    );
+    expect(find.text('Step 2 of 3'), findsOneWidget);
+    expect(t.widget<TextField>(pvField('Weight now')).controller!.text, '64.2');
+    await t.tap(find.bySemanticsLabel('Back'));
+    await settle(t);
+    expect(t.widget<TextField>(pvField('Age')).controller!.text, '33');
   });
   testWidgets('unit changes preserve entered physical measurements', (t) async {
     await pumpPage(t, ProfileSetupScreen(onCompleted: () {}));
-    await t.enterText(field('Age (years)'), '30');
+    await press(t, 'Get started');
+    await enter(t, 'Age', '30');
     await press(t, 'Male');
     await press(t, 'Continue');
-    await t.enterText(field('Weight (kg)'), '80');
-    await t.enterText(field('Height (cm)'), '175');
+    await enter(t, 'Weight now', '80');
+    await enter(t, 'Height', '175');
     await press(t, 'lb');
     expect(
-      double.parse(
-        t.widget<TextFormField>(field('Weight (lb)')).controller!.text,
-      ),
+      double.parse(t.widget<TextField>(pvField('Weight now')).controller!.text),
       closeTo(176.37, .01),
     );
-    await press(t, 'ft / in');
-    expect(t.widget<TextFormField>(field('Height (ft)')).controller!.text, '5');
+    await press(t, 'ft');
+    expect(t.widget<TextField>(pvField('Height (ft)')).controller!.text, '5');
     await press(t, 'kg');
     await press(t, 'cm');
     expect(
-      double.parse(
-        t.widget<TextFormField>(field('Weight (kg)')).controller!.text,
-      ),
+      double.parse(t.widget<TextField>(pvField('Weight now')).controller!.text),
       closeTo(80, .01),
     );
     expect(
-      double.parse(
-        t.widget<TextFormField>(field('Height (cm)')).controller!.text,
-      ),
+      double.parse(t.widget<TextField>(pvField('Height')).controller!.text),
       closeTo(175, .1),
     );
   });
@@ -162,6 +174,8 @@ void main() {
     expect(await db.getBodyLogs(), isEmpty);
     await sql.execute('DROP TRIGGER reject_setup');
     await press(t, 'Finish setup');
+    await until(t, () => find.text('Skip for now').evaluate().isNotEmpty);
+    await press(t, 'Skip for now');
     expect(finished, isTrue);
     expect(await db.getBodyLogs(), hasLength(1));
   });
@@ -180,7 +194,7 @@ void main() {
           refreshReminders: () async {},
         ),
       );
-      await press(t, 'Restore backup');
+      await press(t, 'I have a backup to restore');
       await press(t, 'Choose backup');
       await until(t, () => finished);
       expect(finished, isTrue);
@@ -194,15 +208,15 @@ void main() {
       const ProfileGate(child: Scaffold(body: Text('App ready'))),
     );
     expect(find.text('App ready'), findsOneWidget);
-    expect(find.text('Make it yours'), findsNothing);
+    expect(find.text('Train smart.\nStay private.'), findsNothing);
   });
   testWidgets('profile editor starts on review with all details available', (
     t,
   ) async {
     await ProfileSetupService().complete(validProfile());
     await pumpPage(t, ProfileSetupScreen(editing: true, onCompleted: () {}));
-    expect(find.text('Review your details'), findsOneWidget);
-    expect(find.text('80 kg · 175 cm'), findsOneWidget);
-    expect(find.text('Save profile'), findsOneWidget);
+    expect(find.text('Check your details'), findsOneWidget);
+    expect(find.text('175 cm · 80 kg'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
   });
 }

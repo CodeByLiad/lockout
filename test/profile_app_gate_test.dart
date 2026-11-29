@@ -9,6 +9,7 @@ import 'package:lockout/services/profile_setup_service.dart';
 import 'overhaul_test_support.dart';
 import 'profile_setup_service_test.dart' show validProfile;
 import 'test_helpers.dart' show settle;
+import 'pv_onboarding_test.dart' show pvField;
 
 class FailsOnceProfileService extends ProfileSetupService {
   var calls = 0;
@@ -44,17 +45,19 @@ void main() {
       expect(find.text('App ready'), findsNothing);
     await press(t, 'Retry');
     await settle(t,maxPumps:100);
-      expect(find.text('Make it yours'), findsOneWidget);
+      expect(find.text('Train smart.\nStay private.'), findsOneWidget);
     },
   );
   testWidgets('settings opens the unified editable profile review', (t) async {
     await ProfileSetupService().complete(validProfile());
     await pumpPage(t, SettingsHub(onSettingsUpdated: () {}));
     await press(t, 'Profile & goals');
-    expect(find.text('Review your details'), findsOneWidget);
-    await press(t, 'Current measurements');
-    expect(field('Weight (kg)'), findsOneWidget);
-    expect(field('Height (cm)'), findsOneWidget);
+    expect(find.text('Check your details'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Back').last);
+    await settle(t);
+    expect(find.text('Edit profile · Step 2 of 3'), findsOneWidget);
+    expect(pvField('Weight now'), findsOneWidget);
+    expect(pvField('Height'), findsOneWidget);
   });
   testWidgets('Units offers preferences and a clear profile entry point', (
     t,
@@ -64,6 +67,6 @@ void main() {
     expect(find.text('Save height'), findsNothing);
     expect(find.text('Edit profile'), findsOneWidget);
     await press(t, 'Edit profile');
-    expect(find.text('Review your details'), findsOneWidget);
+    expect(find.text('Check your details'), findsOneWidget);
   });
 }
