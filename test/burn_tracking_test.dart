@@ -37,7 +37,7 @@ void main() {
     await _seedFinishedWorkoutToday();
     await pumpPage(t, TodayTab());
     expect(find.text('Calories left'), findsOneWidget);
-    expect(find.text('2300'), findsOneWidget);
+    expect(find.text('2,300 kcal'), findsOneWidget);
     expect(find.textContaining('~300 kcal burned'), findsWidgets);
   });
 
@@ -47,7 +47,7 @@ void main() {
     await _seedFinishedWorkoutToday();
     await BurnService.setCountsInBudget(false);
     await pumpPage(t, TodayTab());
-    expect(find.text('2000'), findsOneWidget);
+    expect(find.text('2,000 kcal'), findsOneWidget);
   });
 
   testWidgets('Food adds the workout burn to the day budget', (t) async {

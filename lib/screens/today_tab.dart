@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'dart:ui' as ui;
+import 'package:intl/intl.dart' show NumberFormat;
 import '../services/display_units.dart';
 
 import 'progress_tab.dart' show ProgressSegment;
@@ -1028,6 +1030,9 @@ class TodayTabState extends State<TodayTab> {
     return 'Hi, ${name.split(RegExp(r'\s+')).first}';
   }
 
+  // Main.dc.html / TodayDark.dc.html: one column, 20dp gutters, 18dp gaps.
+  static const double _gap = 18;
+
   Widget _buildPreSession(BuildContext context) {
     final c = LockoutColors.of(context);
     final text = Theme.of(context).textTheme;
@@ -1048,7 +1053,7 @@ class TodayTabState extends State<TodayTab> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             20,
-            12,
+            28,
             20,
             PvNavBar.reservedHeight,
           ),
@@ -1061,24 +1066,43 @@ class TodayTabState extends State<TodayTab> {
                     children: [
                       Text(
                         dateLabel,
-                        style: text.labelMedium?.copyWith(color: c.muted),
+                        style: text.labelMedium?.copyWith(
+                          color: c.muted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _greetingName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: text.headlineLarge?.copyWith(color: c.ink),
+                        style: text.headlineLarge?.copyWith(
+                          color: c.ink,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 32 * -0.03,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                PvIconCircle(
-                  icon: Icons.notifications_none_rounded,
-                  semanticLabel: 'Reminders',
-                  onPressed: openSettings,
+                // The 44dp circles sit in 48dp tap targets: 2 + 2 + 2 = the
+                // artboard's 10dp gap between the drawn circles.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: Theme.of(context).brightness == Brightness.light
+                        ? c.shadow
+                        : null,
+                  ),
+                  child: PvIconCircle(
+                    icon: Icons.notifications_none_rounded,
+                    semanticLabel: 'Reminders',
+                    onPressed: openSettings,
+                  ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 2),
                 _ProfileCircle(
                   key: const ValueKey('open-settings'),
                   initial: initial,
@@ -1086,22 +1110,71 @@ class TodayTabState extends State<TodayTab> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: _gap),
             _buildHero(context),
-            const SizedBox(height: 12),
-            _buildTiles(context),
-            const SizedBox(height: 12),
-            _buildWeekCard(context),
-            const SizedBox(height: 20),
-            PvSectionHeader(
-              title: 'Recent',
-              actionLabel: 'See all',
-              onAction: () => widget.onNavigate?.call(
-                'progress',
-                segment: ProgressSegment.history,
+            // The custom workout lives just under the hero as a quiet text
+            // action; the 48dp tap target eats most of the 18dp gap.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('start-custom-workout'),
+                style: TextButton.styleFrom(
+                  foregroundColor: c.primary,
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  shape: const StadiumBorder(),
+                  textStyle: text.labelMedium?.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: _sessionActive ? resumeSession : _startCustomSession,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Start a custom workout'),
               ),
             ),
-            const SizedBox(height: 8),
+            _buildTiles(context),
+            const SizedBox(height: _gap),
+            _buildWeekCard(context),
+            const SizedBox(height: _gap - 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Recent',
+                      style: text.titleMedium?.copyWith(
+                        color: c.ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => widget.onNavigate?.call(
+                    'progress',
+                    segment: ProgressSegment.history,
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: c.primary,
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'See all',
+                    style: text.labelMedium?.copyWith(
+                      color: c.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: _gap - 12),
             _buildRecent(context),
           ],
         ),
@@ -1112,6 +1185,7 @@ class TodayTabState extends State<TodayTab> {
   Widget _buildHero(BuildContext context) {
     final c = LockoutColors.of(context);
     final text = Theme.of(context).textTheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final sched = _scheduled;
     final hasPlan = sched != null && !sched.day.isRestDay;
     final recovery =
@@ -1164,6 +1238,7 @@ class TodayTabState extends State<TodayTab> {
         label: 'Resume workout',
         icon: Icons.play_arrow_rounded,
         leadingDisc: true,
+        height: 50,
         onPressed: resumeSession,
       );
     } else if (startable) {
@@ -1171,6 +1246,7 @@ class TodayTabState extends State<TodayTab> {
         label: 'Start workout',
         icon: Icons.play_arrow_rounded,
         leadingDisc: true,
+        height: 50,
         onPressed: _startScheduledSession,
       );
     } else if (recovery) {
@@ -1183,92 +1259,117 @@ class TodayTabState extends State<TodayTab> {
             ? 'Add exercises'
             : 'Build a plan',
         icon: Icons.add_rounded,
+        height: 50,
         onPressed: () => widget.onNavigate?.call('workout'),
       );
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: PvSunsetGlow(
-              size: Size(220, 160),
-              alignment: Alignment.bottomLeft,
-              offset: Offset(-60, 60),
-            ),
-          ),
-          PvCard(
-            color: c.card.withValues(alpha: .86),
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    const radius = BorderRadius.all(Radius.circular(28));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: radius,
+        boxShadow: c.shadow,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 196),
+          child: Stack(
+            children: [
+              // left:-60 bottom:-110, 280x240, blur 8.
+              Positioned(
+                left: -60,
+                bottom: -110,
+                width: 280,
+                height: 240,
+                child: _HeroGlow(dark: dark),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        "Today's workout",
-                        style: text.labelLarge?.copyWith(color: c.muted),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            "Today's workout",
+                            style: text.labelMedium?.copyWith(
+                              color: c.muted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (chip != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.primarySoft,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              chip,
+                              style: text.labelMedium?.copyWith(
+                                color: c.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      title,
+                      style: text.headlineSmall?.copyWith(
+                        color: c.ink,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 26 * -0.02,
                       ),
                     ),
-                    if (chip != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.primarySoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          chip,
-                          style: text.labelMedium?.copyWith(color: c.ink),
-                        ),
+                    const SizedBox(height: 6),
+                    Text(
+                      body,
+                      style: text.bodyMedium?.copyWith(
+                        color: c.muted,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        // Only the pill flexes, so it keeps its full label and
+                        // shrinks only when the preview circle needs room.
+                        Flexible(child: primary),
+                        if (hasPlan || recovery) ...[
+                          const SizedBox(width: 10),
+                          PvIconCircle(
+                            icon: Icons.north_east_rounded,
+                            semanticLabel: 'Preview in training',
+                            size: 50,
+                            background: dark
+                                ? c.canvas.withValues(alpha: .6)
+                                : c.card.withValues(alpha: .85),
+                            foreground: c.ink,
+                            onPressed: () => widget.onNavigate?.call('workout'),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  title,
-                  style: text.headlineSmall?.copyWith(color: c.ink),
-                ),
-                const SizedBox(height: 6),
-                Text(body, style: text.bodyMedium?.copyWith(color: c.muted)),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Only the pill flexes, so it keeps its full label and
-                    // shrinks only when the preview circle truly needs room.
-                    Flexible(child: primary),
-                    const SizedBox(width: 12),
-                    if (hasPlan || recovery)
-                      PvIconCircle(
-                        icon: Icons.visibility_outlined,
-                        semanticLabel: 'Preview in training',
-                        background: c.primarySoft,
-                        onPressed: () => widget.onNavigate?.call('workout'),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    key: const ValueKey('start-custom-workout'),
-                    style: TextButton.styleFrom(foregroundColor: c.ink),
-                    onPressed: _sessionActive
-                        ? resumeSession
-                        : _startCustomSession,
-                    child: const Text('Start a custom workout'),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1288,6 +1389,7 @@ class TodayTabState extends State<TodayTab> {
   }
 
   Widget _buildTiles(BuildContext context) {
+    final c = LockoutColors.of(context);
     final text = Theme.of(context).textTheme;
     final burnedToday = _summary.burnedTodayKcal ?? 0;
     final kcalLeft = BurnService.remainingKcal(
@@ -1297,12 +1399,28 @@ class TodayTabState extends State<TodayTab> {
       countBurn: _countBurn,
     );
     final burnLabel = SessionLog.formatKcal(burnedToday);
+    final thousands = NumberFormat.decimalPattern();
+
+    final valueStyle = text.headlineSmall?.copyWith(
+      color: c.onTile,
+      fontSize: 26,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 26 * -0.02,
+    );
+    final unitStyle = text.labelMedium?.copyWith(
+      color: c.muted,
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0,
+    );
 
     Widget tile({
       required PvTileTone tone,
       required IconData icon,
+      required Color iconColor,
       required String label,
       required String value,
+      String unit = '',
       required String caption,
       required VoidCallback onTap,
     }) => PvTile(
@@ -1310,40 +1428,71 @@ class TodayTabState extends State<TodayTab> {
       onTap: onTap,
       child: Semantics(
         button: true,
-        label: '$label, $value',
+        label: '$label, $value${unit.isEmpty ? '' : ' $unit'}',
         excludeSemantics: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 22),
-            const SizedBox(height: 12),
-            Text(label, style: text.labelLarge),
-            const SizedBox(height: 2),
-            Text(
-              value,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelMedium?.copyWith(
+                      color: c.onTile,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 16, color: iconColor),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text.rich(
+              TextSpan(
+                text: value,
+                children: [
+                  if (unit.isNotEmpty) TextSpan(text: ' $unit', style: unitStyle),
+                ],
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: text.headlineSmall,
+              style: valueStyle,
             ),
             if (caption.isNotEmpty)
               Text(
                 caption,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: text.bodySmall,
+                style: text.bodySmall?.copyWith(color: c.muted),
               ),
           ],
         ),
       ),
     );
 
+    final weightKg = _summary.weightKg;
     final weight = tile(
       tone: PvTileTone.blue,
       icon: Icons.monitor_weight_outlined,
+      iconColor: c.primary,
       label: 'Weight',
-      value: _summary.weightKg == null
+      value: weightKg == null || !weightKg.isFinite
           ? 'Add one'
-          : DisplayUnits.format(context, _summary.weightKg!),
+          : DisplayUnits.value(weightKg).toStringAsFixed(1),
+      unit: weightKg == null || !weightKg.isFinite ? '' : DisplayUnits.unit,
       caption: _summary.weightDeltaKg == null || _summary.weightDeltaKg == 0
           ? ''
           : '${_summary.weightDeltaKg! > 0 ? '+' : ''}'
@@ -1353,12 +1502,18 @@ class TodayTabState extends State<TodayTab> {
         segment: ProgressSegment.weight,
       ),
     );
+    // Rebuild when the user switches kg/lb.
+    context.dependOnInheritedWidgetOfExactType<DisplayUnitsScope>();
     if (!widget.foodTabEnabled) return weight;
     final calories = tile(
       tone: PvTileTone.yellow,
-      icon: Icons.restaurant_rounded,
+      icon: Icons.local_fire_department_rounded,
+      iconColor: c.warm,
       label: 'Calories left',
-      value: kcalLeft == null ? 'Set a target' : '${kcalLeft < 0 ? 0 : kcalLeft}',
+      value: kcalLeft == null
+          ? 'Set a target'
+          : thousands.format(kcalLeft < 0 ? 0 : kcalLeft),
+      unit: kcalLeft == null ? '' : 'kcal',
       caption: burnLabel.isEmpty ? '' : '$burnLabel burned',
       onTap: () => widget.onNavigate?.call('food'),
     );
@@ -1409,10 +1564,11 @@ class TodayTabState extends State<TodayTab> {
         );
         spoken.add('$name today');
       } else if (plan != null && date.isAfter(today)) {
+        // Artboard: planned days show a 30% stub at low opacity.
         bars.add(
           PvBar(
             label: letters[i],
-            fraction: 1,
+            fraction: .3,
             faded: true,
             tooltip: '$name, planned',
           ),
@@ -1423,15 +1579,17 @@ class TodayTabState extends State<TodayTab> {
       }
     }
     if (planned < done) planned = done;
-    String short(DateTime d) => '${d.day} ${_monthNames[d.month - 1].substring(0, 3)}';
+    String short(DateTime d) =>
+        '${_weekdayNames[d.weekday - 1].substring(0, 3)} ${d.day} '
+        '${_monthNames[d.month - 1].substring(0, 3)}';
 
     return PvCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // 7 x 22dp bars + 6 x 6dp gaps = 190dp; narrower on tiny screens.
+          final barsWidth = box.maxWidth * .6 < 190 ? box.maxWidth * .6 : 190.0;
+          return Row(
             children: [
               Expanded(
                 child: Column(
@@ -1439,30 +1597,71 @@ class TodayTabState extends State<TodayTab> {
                   children: [
                     Text(
                       'This week',
-                      style: text.titleMedium?.copyWith(color: c.ink),
+                      style: text.labelMedium?.copyWith(
+                        color: c.muted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$done / $planned workouts',
-                      style: text.bodyMedium?.copyWith(color: c.muted),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text.rich(
+                        TextSpan(
+                          text: '$done / $planned ',
+                          children: [
+                            TextSpan(
+                              text: 'workouts',
+                              style: text.labelMedium?.copyWith(
+                                color: c.muted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        style: text.headlineSmall?.copyWith(
+                          color: c.ink,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${short(start)} – ${short(end)}',
+                        maxLines: 1,
+                        style: text.labelMedium?.copyWith(
+                          color: c.success,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              Text(
-                '${short(start)} – ${short(end)}',
-                style: text.labelMedium?.copyWith(color: c.success),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: barsWidth,
+                child: PvCapsuleBars(
+                  bars: bars,
+                  height: 56,
+                  barWidth: 22,
+                  semanticLabel:
+                      'This week, Saturday to Friday: $done of $planned workouts done'
+                      '${spoken.isEmpty ? '' : '. ${spoken.join(', ')}'}',
+                ),
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          PvCapsuleBars(
-            bars: bars,
-            semanticLabel:
-                'This week, Saturday to Friday: $done of $planned workouts done'
-                '${spoken.isEmpty ? '' : '. ${spoken.join(', ')}'}',
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -1472,6 +1671,8 @@ class TodayTabState extends State<TodayTab> {
     final text = Theme.of(context).textTheme;
     if (_recentSessions.isEmpty) {
       return PvCard(
+        radius: 24,
+        padding: const EdgeInsets.all(16),
         child: Text(
           'Finished workouts show up here.',
           style: text.bodyMedium?.copyWith(color: c.muted),
@@ -1490,6 +1691,8 @@ class TodayTabState extends State<TodayTab> {
       if (s.kcalBurned > 0) '${s.kcalBurned.round()} kcal',
     ];
     return PvCard(
+      radius: 24,
+      padding: const EdgeInsets.all(12),
       onTap: () => widget.onNavigate?.call(
         'progress',
         segment: ProgressSegment.history,
@@ -1498,13 +1701,13 @@ class TodayTabState extends State<TodayTab> {
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               color: c.tilePeach,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
             ),
-            child: Icon(Icons.fitness_center_rounded, color: c.onTile),
+            child: Icon(Icons.fitness_center_rounded, size: 24, color: c.warm),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1515,28 +1718,41 @@ class TodayTabState extends State<TodayTab> {
                   s.dayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall?.copyWith(color: c.ink),
+                  style: text.titleSmall?.copyWith(
+                    color: c.ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   parts.join(' · '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(color: c.muted),
+                  style: text.bodySmall?.copyWith(
+                    color: c.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: c.successSoft,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               'Done',
-              style: text.labelMedium?.copyWith(color: c.success),
+              style: text.labelMedium?.copyWith(
+                color: c.success,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                height: 1.3,
+              ),
             ),
           ),
         ],
@@ -2356,6 +2572,48 @@ class _BurnFormState extends State<_BurnForm> {
           },
         ),
       ],
+    );
+  }
+}
+
+/// The hero's sunset glow, as the artboard draws it: a 280x240 ellipse
+/// filled with `radial-gradient(circle at 50% 60%, ...)` (farthest-corner,
+/// so a ~200dp radius) and blurred by 8.
+class _HeroGlow extends StatelessWidget {
+  const _HeroGlow({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: ClipOval(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, .2),
+                  // Farthest corner from (140, 144) is ~200.8dp; Flutter's
+                  // radius is a fraction of the shortest side (240dp).
+                  radius: 200.8 / 240,
+                  colors: [
+                    c.glowStart,
+                    c.glowMid,
+                    c.glowEnd.withValues(alpha: dark ? .6 : .75),
+                    c.glowEnd.withValues(alpha: 0),
+                  ],
+                  stops: dark
+                      ? const [0, .30, .60, .78]
+                      : const [0, .32, .62, .78],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
