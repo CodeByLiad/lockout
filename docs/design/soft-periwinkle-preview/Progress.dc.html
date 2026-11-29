@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4664D6}a:hover{color:#2F4CB8}
+.app{--bg:#E9EDFB;--card:#FFFFFF;--ink:#161A33;--mut:#5E6488;--pri:#4664D6;--priS:#DCE4FB;--trk:#EEF1FC;--yel:#F5ECB0;--pch:#F8D5C4;--blu:#D3DFFB;--org:#E8662C;--sh:0 10px 30px rgba(58,77,160,.10);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);position:relative;overflow:hidden}
+.card{background:var(--card);border-radius:28px;box-shadow:var(--sh)}
+.circ{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer}
+.nav{position:absolute;left:24px;right:24px;bottom:22px;height:68px;border-radius:34px;background:var(--card);box-shadow:0 14px 34px rgba(40,56,130,.18);display:flex;align-items:center;justify-content:space-between;padding:0 10px;box-sizing:border-box}
+.nav a{text-decoration:none}
+.ni{width:48px;height:48px;border-radius:50%;background:var(--trk);display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.na{height:48px;border-radius:24px;background:var(--pri);color:#fff;display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;font-weight:700;font-size:14px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+.bar{width:30px;height:120px;border-radius:15px;background:var(--trk);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0 0;box-sizing:border-box;overflow:hidden}
+.bar s{display:block;width:6px;height:6px;border-radius:50%;background:#C7D0EE}
+.bar i{display:block;width:100%;border-radius:15px;background:var(--pri)}
+.d{font-size:11px;font-weight:700;color:var(--mut)}
+</style>
+</helmet>
+<div class="app" style="width:390px;height:844px;box-sizing:border-box;padding:28px 20px 0 20px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em">Progress</h1>
+    <button class="circ" aria-label="Pick date range" style="background:var(--card);box-shadow:var(--sh);color:var(--ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></button>
+  </div>
+
+  <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div style="font-size:18px;font-weight:800">Training volume</div><div style="font-size:12px;font-weight:600;color:var(--mut)">Sat 21 – Fri 27 Nov</div></div>
+      <span style="font-size:12px;font-weight:800;color:var(--org);background:#FDE6DA;padding:6px 10px;border-radius:14px">7,940 kg</span>
+    </div>
+    <div style="display:flex;gap:4px;align-items:flex-end" role="img" aria-label="Volume by day, Tuesday highest at 3,120 kg">
+      <div class="col"><div class="bar"><s></s><i style="height:0"></i></div><span class="d">Sat</span></div>
+      <div class="col"><div class="bar"><s></s><i style="height:52%"></i></div><span class="d">Sun</span></div>
+      <div class="col"><div class="bar"><s></s><i style="height:38%"></i></div><span class="d">Mon</span></div>
+      <div class="col" style="position:relative"><span style="position:absolute;top:-30px;background:var(--ink);color:#fff;font-size:11px;font-weight:800;padding:4px 8px;border-radius:10px;white-space:nowrap">3,120 kg</span><div class="bar"><s style="background:#fff"></s><i style="height:88%;background:var(--org)"></i></div><span class="d" style="color:var(--org)">Tue</span></div>
+      <div class="col"><div class="bar"><s></s><i style="height:44%"></i></div><span class="d">Wed</span></div>
+      <div class="col"><div class="bar"><s></s><i style="height:61%"></i></div><span class="d">Thu</span></div>
+      <div class="col"><div class="bar"><s></s><i style="height:0"></i></div><span class="d">Fri</span></div>
+    </div>
+  </div>
+
+  <div style="border-radius:28px;background:var(--blu);padding:16px 18px;display:flex;align-items:center;justify-content:space-between">
+    <div><div style="font-size:13px;font-weight:700">Consistency</div><div style="font-size:34px;font-weight:800;letter-spacing:-.03em">80%</div><div style="font-size:12px;font-weight:600;color:#3B4270">16 of 20 planned workouts this month</div></div>
+    <svg width="92" height="92" viewBox="0 0 92 92" role="img" aria-label="80 percent"><circle cx="46" cy="46" r="38" fill="none" stroke="#fff" stroke-width="10"/><circle cx="46" cy="46" r="38" fill="none" stroke="#4664D6" stroke-width="10" stroke-linecap="round" stroke-dasharray="239" stroke-dashoffset="48" transform="rotate(-90 46 46)"/><text x="46" y="51" text-anchor="middle" font-size="14" font-weight="800" fill="#161A33" font-family="Plus Jakarta Sans">16/20</text></svg>
+  </div>
+
+  <div style="border-radius:24px;background:var(--card);box-shadow:var(--sh);padding:14px 16px;display:flex;gap:12px;align-items:center">
+    <span style="width:44px;height:44px;border-radius:50%;background:var(--yel);display:flex;align-items:center;justify-content:center;color:#7A5A00"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4 3 5-7 5 7 4-3-2 11H5z"/></svg></span>
+    <div><div style="font-weight:800;font-size:15px">New best: Chest Press Machine</div><div style="font-size:12px;color:var(--mut);font-weight:600">45 kg × 9 — up 5 kg from last month</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div style="background:var(--yel);border-radius:24px;padding:16px"><div style="display:flex;justify-content:flex-end"><span style="width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--org)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1 3 2 3 0-4 1-6 1-8z"/></svg></span></div><div style="font-size:22px;font-weight:800">2,559</div><div style="font-size:12px;font-weight:600;color:#4D4A2A">kcal burned</div></div>
+    <div style="background:var(--pch);border-radius:24px;padding:16px"><div style="display:flex;justify-content:flex-end"><span style="width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--ink)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div style="font-size:22px;font-weight:800">5h 12m</div><div style="font-size:12px;font-weight:600;color:#5A3A2C">time training</div></div>
+  </div>
+
+  <nav class="nav" aria-label="Main">
+    <a class="ni" href="Main.dc.html" aria-label="Today"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <a class="ni" href="Training.dc.html" aria-label="Training"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></a>
+    <a class="na" href="Progress.dc.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>Progress</a>
+    <a class="ni" href="Food.dc.html" aria-label="Food"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-29T13:00:00Z"},
+  "title": "Lockout Soft Periwinkle",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Welcome.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Onboarding · Welcome"},
+    "OnbYou.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "Onboarding 1 · You"},
+    "OnbBody.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "Onboarding 2 · Body & goal"},
+    "OnbActivity.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "Onboarding 3 · Activity & review"},
+    "OnbDone.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 844, "title": "Onboarding · Your targets"},
+    "Main.dc.html": {"x": 0, "y": 1300, "w": 390, "h": 844, "title": "Today"},
+    "Training.dc.html": {"x": 470, "y": 1300, "w": 390, "h": 844, "title": "Training"},
+    "Builder.dc.html": {"x": 940, "y": 1300, "w": 390, "h": 844, "title": "Plan builder"},
+    "Player.dc.html": {"x": 1410, "y": 1300, "w": 390, "h": 844, "title": "Exercise player"},
+    "Workout.dc.html": {"x": 1880, "y": 1300, "w": 390, "h": 844, "title": "Live workout"},
+    "Progress.dc.html": {"x": 2350, "y": 1300, "w": 390, "h": 844, "title": "Progress"},
+    "Food.dc.html": {"x": 2820, "y": 1300, "w": 390, "h": 844, "title": "Food"},
+    "Settings.dc.html": {"x": 3290, "y": 1300, "w": 390, "h": 844, "title": "Settings"},
+    "TodayDark.dc.html": {"x": 0, "y": 2600, "w": 390, "h": 844, "title": "Today · dark"},
+    "BuilderDark.dc.html": {"x": 470, "y": 2600, "w": 390, "h": 844, "title": "Plan builder · dark"}
+  },
+  "order": [
+    "Welcome.dc.html", "OnbYou.dc.html", "OnbBody.dc.html", "OnbActivity.dc.html", "OnbDone.dc.html",
+    "Main.dc.html", "Training.dc.html", "Builder.dc.html", "Player.dc.html", "Workout.dc.html",
+    "Progress.dc.html", "Food.dc.html", "Settings.dc.html", "TodayDark.dc.html", "BuilderDark.dc.html"
+  ],
+  "notes": {
+    "onb": {"x": 0, "y": -300, "text": "First launch: welcome + 3 steps + targets", "kind": "title1", "maxW": 2270},
+    "daily": {"x": 0, "y": 1000, "text": "Everyday screens", "kind": "title1", "maxW": 3680},
+    "dark": {"x": 0, "y": 2300, "text": "Dark theme", "kind": "title1", "maxW": 860}
+  },
+  "designSystems": []
+}

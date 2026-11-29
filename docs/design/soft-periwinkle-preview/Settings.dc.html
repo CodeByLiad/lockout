@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4664D6}a:hover{color:#2F4CB8}
+.app{--bg:#E9EDFB;--card:#FFFFFF;--ink:#161A33;--mut:#5E6488;--pri:#4664D6;--priS:#DCE4FB;--trk:#EEF1FC;--yel:#F5ECB0;--pch:#F8D5C4;--blu:#D3DFFB;--lil:#E5DCFB;--org:#E8662C;--sh:0 10px 30px rgba(58,77,160,.10);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);position:relative;overflow:hidden}
+.card{background:var(--card);border-radius:28px;box-shadow:var(--sh)}
+.circ{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer}
+.r{display:flex;align-items:center;gap:12px;padding:12px 14px;text-decoration:none;color:inherit}
+.r+.r{border-top:1px solid #EDF0FA}
+.ic{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.t{flex:1;font-weight:700;font-size:15px}
+.seg{flex:1;height:40px;border-radius:20px;border:0;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}
+</style>
+</helmet>
+<div class="app" style="width:390px;height:844px;box-sizing:border-box;padding:24px 20px 0 20px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:center;gap:14px">
+    <a href="Main.dc.html" class="circ" aria-label="Back" style="background:var(--card);box-shadow:var(--sh);color:var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
+    <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em">Settings</h1>
+  </div>
+
+  <div style="border-radius:28px;background:var(--pri);color:#fff;padding:18px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden">
+    <div aria-hidden="true" style="position:absolute;right:-60px;bottom:-90px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#FF8A4C,rgba(185,163,245,0) 68%)"></div>
+    <span style="position:relative;width:56px;height:56px;border-radius:50%;background:#fff;color:var(--pri);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">L</span>
+    <div style="position:relative;flex:1"><div style="font-size:19px;font-weight:800">Liad</div><div style="font-size:13px;font-weight:500;opacity:.92">78.5 kg · goal 72 kg by May</div></div>
+    <button style="position:relative;height:36px;border-radius:18px;border:0;background:rgba(255,255,255,.2);color:#fff;font-family:inherit;font-weight:700;font-size:13px;padding:0 14px;cursor:pointer">Edit</button>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:13px;font-weight:700;color:var(--mut)">Theme</span>
+    <div class="card" style="padding:5px;display:flex;gap:4px;border-radius:24px" role="radiogroup" aria-label="Theme">
+      <button class="seg" role="radio" aria-checked="true" style="background:var(--ink);color:#fff">System</button>
+      <button class="seg" role="radio" aria-checked="false" style="background:transparent;color:var(--mut)">Light</button>
+      <button class="seg" role="radio" aria-checked="false" style="background:transparent;color:var(--mut)">Dark</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:4px 0;border-radius:24px">
+    <a class="r" href="#"><span class="ic" style="background:var(--blu);color:var(--pri)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="t">Profile &amp; goals</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6488" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a class="r" href="#"><span class="ic" style="background:var(--yel);color:#7A5A00"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-4 2-5 0 2 1 3 2 3 0-4 1-6 1-8z"/></svg></span><span class="t">Nutrition targets</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6488" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a class="r" href="#"><span class="ic" style="background:var(--lil);color:#6A4FC9"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></span><span class="t">Training preferences</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6488" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a class="r" href="#"><span class="ic" style="background:var(--pch);color:var(--org)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/></svg></span><span class="t">Reminders</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6488" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a class="r" href="#"><span class="ic" style="background:var(--trk);color:var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"/></svg></span><span class="t">Units</span><span style="font-size:13px;color:var(--mut);font-weight:600">kg · cm</span></a>
+  </div>
+
+  <div class="card" style="padding:4px 0;border-radius:24px">
+    <a class="r" href="#"><span class="ic" style="background:var(--blu);color:var(--pri)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span><span class="t">Backup &amp; restore</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6488" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+    <a class="r" href="#"><span class="ic" style="background:var(--trk);color:var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span class="t">About &amp; credits</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6488" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  </div>
+  <p style="margin:0;text-align:center;font-size:12px;color:var(--mut);font-weight:600">Offline. No account needed.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

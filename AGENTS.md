@@ -1,5 +1,23 @@
 # Lockout project instructions
 
+## Latest user direction (2026-11-29): Soft Periwinkle overhaul
+
+The user rejected the current look and the two-step plan creation flow, and
+chose to **replace fully** the Material 3 Expressive vision and the Nuvetrix
+house system. Where §2 and the visual parts of §3 below conflict with this,
+this section wins. Approved design: periwinkle + sunset palette, light + dark
+(System/Light/Dark only, no accent or style picker), Plus Jakarta Sans,
+floating pill navigation, one-screen plan builder, onboarding Welcome + 3 steps
++ targets, exercise covers and an in-app player using Everkinetic drawings
+(CC BY-SA 4.0) plus a line-art muscle map from react-body-highlighter (MIT),
+with an opt-in YouTube link. Preview gallery approved on 2026-11-29 ("Approve
+and build"): https://claude.ai/artifact/6E1AJY9uxaRgYL7NK55ukE. Spec:
+`docs/spine/specs/2026-11-29-soft-periwinkle-overhaul-design.md`. Branch:
+`feat/soft-periwinkle-overhaul`. Still in force: offline only, no schema
+change, preserve user data, test first, serial tests, early device QA,
+sentence case, colours only through the theme, commit/push/release only when
+asked.
+
 ## Saturday-first reporting follow-up (2026-11-09)
 
 The user clarified their week starts Saturday and explicitly requested publishing

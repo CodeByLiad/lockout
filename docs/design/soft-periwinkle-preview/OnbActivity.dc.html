@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup step 3: Activity and review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4664D6}a:hover{color:#2F4CB8}
+.app{--bg:#E9EDFB;--card:#FFFFFF;--ink:#161A33;--mut:#5E6488;--pri:#4664D6;--priS:#DCE4FB;--trk:#EEF1FC;--sh:0 10px 30px rgba(58,77,160,.10);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);position:relative;overflow:hidden}
+.circ{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer;font-family:inherit}
+.lb{font-size:13px;font-weight:700;color:var(--mut)}
+.a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:var(--card);box-shadow:var(--sh);border:2px solid transparent;font-family:inherit;text-align:left;cursor:pointer;width:100%;color:var(--ink)}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid #B9C2E6;flex-shrink:0;box-sizing:border-box}
+.sum{display:flex;justify-content:space-between;font-size:14px;padding:6px 0}
+.sum span:first-child{color:var(--mut);font-weight:600}
+.sum span:last-child{font-weight:800}
+</style>
+</helmet>
+<div class="app" style="width:390px;height:844px;box-sizing:border-box;padding:24px 24px 28px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:center;gap:14px">
+    <a href="OnbBody.dc.html" class="circ" aria-label="Back" style="background:var(--card);box-shadow:var(--sh);color:var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
+    <div style="flex:1;display:flex;gap:6px" role="progressbar" aria-label="Step 3 of 3" aria-valuenow="3" aria-valuemin="1" aria-valuemax="3"><span style="flex:1;height:6px;border-radius:3px;background:var(--pri)"></span><span style="flex:1;height:6px;border-radius:3px;background:var(--pri)"></span><span style="flex:1;height:6px;border-radius:3px;background:var(--pri)"></span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:13px;font-weight:800;color:var(--pri)">Step 3 of 3</span>
+    <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em">How active are you?</h1>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px" role="radiogroup" aria-label="Daily activity outside workouts">
+    <button class="a" role="radio" aria-checked="false"><span class="dot"></span><span><b style="font-size:15px">Mostly sitting</b><br><span style="font-size:12px;color:var(--mut);font-weight:600">Desk job, little walking</span></span></button>
+    <button class="a" role="radio" aria-checked="true" style="border-color:var(--pri);background:var(--priS)"><span class="dot" style="border:6px solid var(--pri)"></span><span><b style="font-size:15px">Lightly active</b><br><span style="font-size:12px;color:var(--mut);font-weight:600">Some walking most days</span></span></button>
+    <button class="a" role="radio" aria-checked="false"><span class="dot"></span><span><b style="font-size:15px">Active</b><br><span style="font-size:12px;color:var(--mut);font-weight:600">On your feet a lot</span></span></button>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card);box-shadow:var(--sh);border-radius:20px;padding:10px 10px 10px 16px">
+    <span style="font-weight:800;font-size:15px">Training days a week</span>
+    <div style="display:flex;align-items:center;gap:6px;background:var(--trk);border-radius:16px;padding:3px">
+      <button class="circ" aria-label="Fewer days" style="width:36px;height:36px;background:#fff;color:var(--pri);font-size:18px;font-weight:800">−</button>
+      <span style="min-width:24px;text-align:center;font-weight:800;font-size:17px">5</span>
+      <button class="circ" aria-label="More days" style="width:36px;height:36px;background:#fff;color:var(--pri);font-size:18px;font-weight:800">+</button>
+    </div>
+  </div>
+  <div style="background:var(--card);box-shadow:var(--sh);border-radius:24px;padding:12px 16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><span style="font-weight:800;font-size:15px">Check your details</span><a href="OnbYou.dc.html" style="font-size:13px;font-weight:700">Edit</a></div>
+    <div class="sum"><span>You</span><span>Liad · 30 · male</span></div>
+    <div class="sum"><span>Body</span><span>175 cm · 78.5 kg</span></div>
+    <div class="sum"><span>Goal</span><span>72 kg in 6 months</span></div>
+  </div>
+  <div style="flex:1"></div>
+  <a href="OnbDone.dc.html" style="height:58px;border-radius:29px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;text-decoration:none">Finish setup</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

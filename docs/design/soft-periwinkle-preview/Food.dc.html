@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Food</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4664D6}a:hover{color:#2F4CB8}
+.app{--bg:#E9EDFB;--card:#FFFFFF;--ink:#161A33;--mut:#5E6488;--pri:#4664D6;--priS:#DCE4FB;--trk:#EEF1FC;--yel:#F5ECB0;--pch:#F8D5C4;--blu:#D3DFFB;--lil:#E5DCFB;--org:#E8662C;--sh:0 10px 30px rgba(58,77,160,.10);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);position:relative;overflow:hidden}
+.card{background:var(--card);border-radius:28px;box-shadow:var(--sh)}
+.circ{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer}
+.nav{position:absolute;left:24px;right:24px;bottom:22px;height:68px;border-radius:34px;background:var(--card);box-shadow:0 14px 34px rgba(40,56,130,.18);display:flex;align-items:center;justify-content:space-between;padding:0 10px;box-sizing:border-box}
+.nav a{text-decoration:none}
+.ni{width:48px;height:48px;border-radius:50%;background:var(--trk);display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.na{height:48px;border-radius:24px;background:var(--pri);color:#fff;display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;font-weight:700;font-size:14px}
+.mac{flex:1;border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.mac div{height:6px;border-radius:3px;background:rgba(255,255,255,.7);overflow:hidden}
+.mac i{display:block;height:100%;border-radius:3px}
+.meal{display:flex;align-items:center;gap:12px;padding:12px;border-radius:22px;background:var(--card);box-shadow:var(--sh)}
+.ic{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.add{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+</style>
+</helmet>
+<div class="app" style="width:390px;height:844px;box-sizing:border-box;padding:28px 20px 0 20px;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div><div style="font-size:13px;font-weight:600;color:var(--mut)">Sunday, 29 November</div><h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em">Food</h1></div>
+    <button class="circ" aria-label="Search foods" style="background:var(--card);box-shadow:var(--sh);color:var(--ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+  </div>
+
+  <div class="card" style="padding:18px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;overflow:hidden">
+    <svg width="230" height="128" viewBox="0 0 230 128" role="img" aria-label="572 of 2,332 kcal eaten">
+      <defs><linearGradient id="sun" x1="0" x2="1"><stop offset="0" stop-color="#FF7A3D"/><stop offset="1" stop-color="#9C86F0"/></linearGradient></defs>
+      <path d="M20 118a95 95 0 0 1 190 0" fill="none" stroke="#EEF1FC" stroke-width="18" stroke-linecap="round"/>
+      <path d="M20 118a95 95 0 0 1 190 0" fill="none" stroke="url(#sun)" stroke-width="18" stroke-linecap="round" stroke-dasharray="298" stroke-dashoffset="225"/>
+    </svg>
+    <div style="position:absolute;top:70px;text-align:center"><div style="font-size:34px;font-weight:800;letter-spacing:-.03em">1,758</div><div style="font-size:12px;font-weight:700;color:var(--mut)">kcal left</div></div>
+    <div style="display:flex;width:100%;justify-content:space-around;font-size:12px;font-weight:600;color:var(--mut);margin-top:4px">
+      <span><b style="color:var(--ink);font-size:15px">2,000</b><br>Target</span>
+      <span><b style="color:var(--ink);font-size:15px">572</b><br>Eaten</span>
+      <span><b style="color:#1E7A4C;font-size:15px">+332</b><br>Workout</span>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px">
+    <div class="mac" style="background:var(--blu)"><span style="font-size:12px;font-weight:700">Protein</span><span style="font-weight:800">48 / 150g</span><div><i style="width:32%;background:var(--pri)"></i></div></div>
+    <div class="mac" style="background:var(--yel)"><span style="font-size:12px;font-weight:700">Carbs</span><span style="font-weight:800">62 / 210g</span><div><i style="width:30%;background:#B08A00"></i></div></div>
+    <div class="mac" style="background:var(--pch)"><span style="font-size:12px;font-weight:700">Fat</span><span style="font-weight:800">18 / 65g</span><div><i style="width:28%;background:var(--org)"></i></div></div>
+  </div>
+
+  <div class="meal"><div class="ic" style="background:var(--yel)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A5A00" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg></div><div style="flex:1"><div style="font-weight:800;font-size:15px">Breakfast</div><div style="font-size:12px;color:var(--mut);font-weight:600">Oats, banana, whey · 572 kcal</div></div><button class="add" aria-label="Add to breakfast"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="meal"><div class="ic" style="background:var(--blu)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4664D6" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18a9 9 0 0 1-18 0zM7 8c0-2 1-3 1-5M12 8c0-2 1-3 1-5M17 8c0-2 1-3 1-5"/></svg></div><div style="flex:1"><div style="font-weight:800;font-size:15px">Lunch</div><div style="font-size:12px;color:var(--mut);font-weight:600">Nothing logged yet</div></div><button class="add" aria-label="Add to lunch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="meal"><div class="ic" style="background:var(--lil)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6A4FC9" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg></div><div style="flex:1"><div style="font-weight:800;font-size:15px">Dinner</div><div style="font-size:12px;color:var(--mut);font-weight:600">Nothing logged yet</div></div><button class="add" aria-label="Add to dinner"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+
+  <nav class="nav" aria-label="Main">
+    <a class="ni" href="Main.dc.html" aria-label="Today"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <a class="ni" href="Training.dc.html" aria-label="Training"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></a>
+    <a class="ni" href="Progress.dc.html" aria-label="Progress"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-7"/></svg></a>
+    <a class="na" href="Food.dc.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Food</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
