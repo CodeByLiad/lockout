@@ -83,6 +83,7 @@ flutter:
     - assets/branding/exports/monochrome/192.png
     - assets/exercises/
     - assets/licenses/
+    - assets/fonts/OFL-PlusJakartaSans.txt
 
   # Static weights rather than the variable font: Flutter resolves a
   # variable face to a single default instance, so `fontWeight` would stop

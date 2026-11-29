@@ -64,24 +64,52 @@ class DraftExercise {
       id, name, sets, repsMin, repsMax, muscleGroup, restS, note, weightKg, videoUrl);
 }
 
+int _localKeySeq = 0;
+String _nextLocalKey() => 'local-${_localKeySeq++}';
+
 /// One training day inside a [PlanDraft]. A null [id] means it is not saved yet.
 @immutable
 class DraftDay {
   const DraftDay({
     this.id,
+    this.localKey,
     required this.tag,
     required this.name,
     this.focus = '',
     this.exercises = const [],
   });
 
+  /// A new, unsaved day with its own [localKey].
+  DraftDay.fresh({
+    required String tag,
+    String name = '',
+    String focus = '',
+    List<DraftExercise> exercises = const [],
+  }) : this(
+          localKey: _nextLocalKey(),
+          tag: tag,
+          name: name,
+          focus: focus,
+          exercises: exercises,
+        );
+
   final String? id;
+
+  /// Identifies an unsaved day in the editor. Deliberately left out of
+  /// equality: two drafts with the same content compare equal.
+  final String? localKey;
   final String tag, name, focus;
   final List<DraftExercise> exercises;
 
-  DraftDay copyWith({String? name, List<DraftExercise>? exercises}) => DraftDay(
+  /// Stable identity for per-day UI state. Old plans may hold several days
+  /// with the same [tag], so the tag cannot be used.
+  String get key => id ?? localKey ?? 'tag:$tag';
+
+  DraftDay copyWith({String? tag, String? name, List<DraftExercise>? exercises}) =>
+      DraftDay(
         id: id,
-        tag: tag,
+        localKey: localKey,
+        tag: tag ?? this.tag,
         name: name ?? this.name,
         focus: focus,
         exercises: exercises ?? this.exercises,
@@ -139,18 +167,21 @@ class PlanDraft {
 
   PlanDraft rename(String name) => _with(name: name);
 
+  /// Turning a weekday on adds one day; turning it off removes only the LAST
+  /// day with that tag (plans from v1.5 can hold several).
   PlanDraft toggleWeekday(String tag) {
     assert(kWeekTags.contains(tag));
-    final exists = days.any((d) => d.tag == tag);
-    final next = exists
-        ? days.where((d) => d.tag != tag).toList()
-        : [...days, DraftDay(tag: tag, name: '')];
-    next.sort(_weekOrder);
+    final last = days.lastIndexWhere((d) => d.tag == tag);
+    if (last >= 0) return removeDay(last);
+    final next = [...days, DraftDay.fresh(tag: tag)]..sort(_weekOrder);
     return _with(days: next);
   }
 
+  PlanDraft removeDay(int dayIndex) =>
+      _with(days: [...days]..removeAt(dayIndex));
+
   PlanDraft addRotatingDay() =>
-      _with(days: [...days, DraftDay(tag: 'D${days.length + 1}', name: '')]);
+      _with(days: [...days, DraftDay.fresh(tag: 'D${days.length + 1}')]);
 
   PlanDraft renameDay(int dayIndex, String name) =>
       _replaceDay(dayIndex, days[dayIndex].copyWith(name: name));
@@ -194,7 +225,7 @@ class PlanDraft {
         mode: SchedulingMode.weekday,
         days: [
           for (final td in template.days)
-            DraftDay(tag: td.tag, name: td.name, focus: td.focus, exercises: [
+            DraftDay.fresh(tag: td.tag, name: td.name, focus: td.focus, exercises: [
               for (final n in td.exercises)
                 if (ExerciseLibrary.findByName(n) case final lib?)
                   DraftExercise(

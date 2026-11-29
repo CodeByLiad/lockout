@@ -46,6 +46,16 @@ void main() {
       expect(File('assets/fonts/OFL-PlusJakartaSans.txt').existsSync(), isTrue);
     });
 
+    test('the licence is declared as an asset so it ships', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      expect(
+        RegExp(r'^\s*- assets/fonts/OFL-PlusJakartaSans\.txt\s*$',
+                multiLine: true)
+            .hasMatch(pubspec),
+        isTrue,
+      );
+    });
+
     test('pubspec declares PlusJakartaSans at 400/500/600/700/800', () {
       final declared = _declaredFamilies();
       expect(declared['PlusJakartaSans'], {400, 500, 600, 700, 800});

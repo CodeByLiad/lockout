@@ -37,6 +37,8 @@ class PlanBuilderScreen extends StatefulWidget {
 class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
   late final PlanRepository _repo = widget.repository ?? PlanRepository();
   final _nameCtrl = TextEditingController();
+  /// Per-day state is keyed by [DraftDay.key], never by tag: old plans can
+  /// hold several days with the same tag.
   final Map<String, TextEditingController> _dayCtrls = {};
   PlanDraft _draft = const PlanDraft();
   PlanDraft _initial = const PlanDraft();
@@ -63,7 +65,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
         _draft = d;
         _initial = d;
         _nameCtrl.text = d.name;
-        if (d.days.isNotEmpty) _open.add(d.days.first.tag);
+        if (d.days.isNotEmpty) _open.add(d.days.first.key);
       } catch (_) {
         // Missing plan: fall through to an empty builder.
       }
@@ -81,7 +83,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
   }
 
   TextEditingController _dayCtrl(DraftDay day) => _dayCtrls.putIfAbsent(
-    day.tag,
+    day.key,
     () => TextEditingController(text: day.name),
   );
 
@@ -128,7 +130,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
       _dayCtrls.clear();
       _open
         ..clear()
-        ..addAll(_draft.days.isEmpty ? const [] : [_draft.days.first.tag]);
+        ..addAll(_draft.days.isEmpty ? const [] : [_draft.days.first.key]);
     });
   }
 
@@ -149,9 +151,33 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
     ),
   );
 
-  void _setMode(SchedulingMode mode) {
+  Future<void> _setMode(SchedulingMode mode) async {
     if (mode == _draft.mode) return;
-    // Days carry weekday or cycle tags; switching starts the days over.
+    // Days carry weekday or cycle tags; switching starts the days over, so
+    // ask first: saving afterwards would delete the old days.
+    if (_draft.days.isNotEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Change schedule?'),
+          content: const Text(
+            'Your days will be cleared. You can still close without saving '
+            'to keep your plan.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Keep days'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Change'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     setState(() {
       _draft = PlanDraft(
         routineId: _draft.routineId,
@@ -159,21 +185,56 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
         mode: mode,
       );
       _open.clear();
+      for (final c in _dayCtrls.values) {
+        c.dispose();
+      }
+      _dayCtrls.clear();
     });
   }
 
-  void _toggleWeekday(String tag) {
-    final adding = !_draft.days.any((d) => d.tag == tag);
-    setState(() {
-      _draft = _draft.toggleWeekday(tag);
-      if (adding) {
+  Future<void> _toggleWeekday(String tag) async {
+    // Off removes only the last day with this tag; ask when it has exercises.
+    final last = _draft.days.lastIndexWhere((d) => d.tag == tag);
+    if (last < 0) {
+      setState(() {
+        _draft = _draft.toggleWeekday(tag);
         _open
           ..clear()
-          ..add(tag);
-      } else {
-        _open.remove(tag);
-        _dayCtrls.remove(tag)?.dispose();
-      }
+          ..add(_draft.days.firstWhere((d) => d.tag == tag).key);
+      });
+      return;
+    }
+    final day = _draft.days[last];
+    final count = day.exercises.length;
+    if (count > 0) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Remove ${_weekdayNames[tag]}?'),
+          content: Text(
+            'Its $count ${count == 1 ? 'exercise' : 'exercises'} will be '
+            'removed when you save.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Keep'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      // The draft may have changed while the dialog was open.
+      if (!identical(_draft.days.elementAtOrNull(last), day)) return;
+    }
+    setState(() {
+      _draft = _draft.removeDay(last);
+      _open.remove(day.key);
+      _dayCtrls.remove(day.key)?.dispose();
     });
   }
 
@@ -182,7 +243,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
       _draft = _draft.addRotatingDay();
       _open
         ..clear()
-        ..add(_draft.days.last.tag);
+        ..add(_draft.days.last.key);
     });
   }
 
@@ -441,11 +502,11 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
     final c = LockoutColors.of(context);
     final text = Theme.of(context).textTheme;
     final day = _draft.days[i];
-    final open = _open.contains(day.tag);
+    final open = _open.contains(day.key);
     final sets = day.exercises.fold(0, (s, e) => s + e.sets);
     final count = day.exercises.length;
     void toggle() =>
-        setState(() => open ? _open.remove(day.tag) : _open.add(day.tag));
+        setState(() => open ? _open.remove(day.key) : _open.add(day.key));
     final tagPill = Container(
       height: 30,
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -545,7 +606,7 @@ class _PlanBuilderScreenState extends State<PlanBuilderScreen> {
                 _exerciseRow(
                   i,
                   j,
-                  key: ValueKey('ex-${day.tag}-$j-${day.exercises[j].name}'),
+                  key: ValueKey('ex-${day.key}-$j-${day.exercises[j].name}'),
                 ),
             ],
           ),

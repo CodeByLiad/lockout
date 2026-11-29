@@ -5,6 +5,29 @@ import 'package:lockout/services/database_service.dart';
 import 'overhaul_test_support.dart';
 import 'test_helpers.dart';
 
+/// Seeds weekday plan 'dup' with two Monday days, "Push" (one exercise) and
+/// "Pull" (none), as v1.5 could save.
+Future<String> seedDuplicateMondays() async {
+  final d = await DatabaseService.instance.database;
+  await d.insert('routines', {
+    'id': 'dup', 'name': 'Dup plan', 'scheduling_mode': 'WEEKDAY',
+    'is_active': 0, 'created_at': DateTime(2026, 10, 1).toIso8601String(),
+  });
+  for (final (i, name) in [(0, 'Push'), (1, 'Pull')]) {
+    await d.insert('training_days', {
+      'id': 'dup-d$i', 'routine_id': 'dup', 'name': name, 'tag': 'MON',
+      'order_index': i, 'focus': '', 'note': '', 'is_rest_day': 0,
+    });
+  }
+  await d.insert('exercises', {
+    'id': 'dup-e0', 'day_id': 'dup-d0', 'name': 'Barbell Bench Press',
+    'target_sets': 4, 'target_reps_min': 6, 'target_reps_max': 10,
+    'target_weight_kg': 0.0, 'rest_default_s': 60, 'note': '',
+    'video_url': '', 'muscle_group': 'Chest', 'order_index': 0,
+  });
+  return 'dup';
+}
+
 void main() {
   useTestDatabase();
 
@@ -173,5 +196,70 @@ void main() {
     final anyOrder = t.getRect(find.text('Any order'));
     expect(weekdays.width, lessThan(120));
     expect(anyOrder.top, weekdays.top, reason: 'both chips share one line');
+  });
+
+  testWidgets('changing the schedule of a plan with days asks first', (t) async {
+    final id = await seedPlanWithTwoExercises();
+    await openBuilder(t, routineId: id);
+    await t.tap(find.text('Any order'));
+    await settle(t);
+    expect(find.text('Change schedule?'), findsOneWidget);
+    expect(
+      find.text('Your days will be cleared. You can still close without '
+          'saving to keep your plan.'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Keep days'));
+    await settle(t);
+    expect(find.text('Chest & Back'), findsOneWidget);
+    expect(find.text('Days in any order'), findsNothing);
+    await t.tap(find.text('Any order'));
+    await settle(t);
+    await t.tap(find.text('Change'));
+    await settle(t);
+    expect(find.text('Chest & Back'), findsNothing);
+    expect(find.text('Days in any order'), findsOneWidget);
+  });
+
+  testWidgets('two days with the same tag keep their own names', (t) async {
+    final id = await seedDuplicateMondays();
+    await openBuilder(t, routineId: id);
+    expect(find.text('Push'), findsOneWidget);
+    expect(find.text('Pull'), findsOneWidget);
+    await t.enterText(find.text('Pull'), 'Legs');
+    await settle(t);
+    expect(find.text('Push'), findsOneWidget);
+    expect(find.text('Legs'), findsOneWidget);
+  });
+
+  testWidgets('toggling a shared weekday off removes only the last day', (
+    t,
+  ) async {
+    final id = await seedDuplicateMondays();
+    await openBuilder(t, routineId: id);
+    await t.tap(find.bySemanticsLabel('Monday'));
+    await settle(t);
+    expect(find.text('Push'), findsOneWidget);
+    expect(find.text('Pull'), findsNothing);
+  });
+
+  testWidgets('toggling off a day with exercises asks first', (t) async {
+    final id = await seedPlanWithTwoExercises();
+    await openBuilder(t, routineId: id);
+    await t.tap(find.bySemanticsLabel('Sunday'));
+    await settle(t);
+    expect(find.text('Remove Sunday?'), findsOneWidget);
+    expect(
+      find.text('Its 2 exercises will be removed when you save.'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Keep'));
+    await settle(t);
+    expect(find.text('Chest & Back'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Sunday'));
+    await settle(t);
+    await t.tap(find.text('Remove'));
+    await settle(t);
+    expect(find.text('Chest & Back'), findsNothing);
   });
 }

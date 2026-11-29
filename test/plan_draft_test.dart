@@ -70,4 +70,25 @@ void main() {
     expect(a.renameDay(0, 'Back'), isNot(a));
     expect(a.moveExercise(0, 1, 0), isNot(a));
   });
+
+  test('toggling off a shared weekday removes only the last day with it', () {
+    const d = PlanDraft(name: 'P', days: [
+      DraftDay(id: 'a', tag: 'MON', name: 'Push'),
+      DraftDay(id: 'b', tag: 'MON', name: 'Pull'),
+    ]);
+    final next = d.toggleWeekday('MON');
+    expect(next.days.map((x) => x.id), ['a']);
+    expect(d.removeDay(0).days.map((x) => x.id), ['b']);
+  });
+
+  test('new days get a stable local key that edits keep', () {
+    var d = const PlanDraft(name: 'P').toggleWeekday('SUN').toggleWeekday('MON');
+    final k0 = d.days[0].key;
+    final k1 = d.days[1].key;
+    expect(k0, isNot(k1));
+    d = d.renameDay(0, 'Chest').addExercises(0, [_bench]).setSets(0, 0, 6);
+    expect(d.days[0].key, k0);
+    expect(d.days[1].key, k1);
+    expect(const DraftDay(id: 'x', tag: 'SAT', name: '').key, 'x');
+  });
 }

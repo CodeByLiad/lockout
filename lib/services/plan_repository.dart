@@ -65,11 +65,17 @@ class PlanRepository {
         exercises: exercises,
       ));
     }
+    // Rotating plans from v1.5 can carry weekday or repeated tags; number
+    // them D1..Dn in order so cycle editing works. Day ids are kept, so a
+    // save keeps workout history linked.
+    final mode = routine.schedulingMode;
     return PlanDraft(
       routineId: routine.id,
       name: routine.name,
-      mode: routine.schedulingMode,
-      days: days,
+      mode: mode,
+      days: mode == SchedulingMode.rotating
+          ? [for (var i = 0; i < days.length; i++) days[i].copyWith(tag: 'D${i + 1}')]
+          : days,
     );
   }
 

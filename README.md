@@ -55,6 +55,12 @@ These are screenshots of the running app, not design mockups.
   workouts stay in history.
 - Redesigned Today, Training, Progress, Food, Settings and the live workout.
 
+Upgrading from v1.5.1 keeps all your data and your light, dark or system
+choice. The old accent colour and scheme style are no longer used; if you
+restore a v1.6.0 backup into an older version, it opens with the default
+accent. Plans started from a template in the new builder begin without
+warm-ups and finishers; add them from the Training tab.
+
 ## What's new in v1.5.1
 
 [Download v1.5.1](https://github.com/CodeByLiad/lockout/releases/tag/v1.5.1).

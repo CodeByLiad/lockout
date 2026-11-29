@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lockout/models/models.dart';
 import 'package:lockout/services/database_service.dart';
 import 'package:lockout/services/plan_draft.dart';
 import 'package:lockout/services/plan_repository.dart';
@@ -125,5 +126,35 @@ void main() {
     await db.setActiveRoutine(other);
     await PlanRepository().delete(id);
     expect(await db.getSetting('active_routine_id'), other);
+  });
+
+  test('a rotating plan with repeated tags loads as D1..Dn and keeps ids', () async {
+    await clearRoutines();
+    final d = await db.database;
+    await d.insert('routines', {
+      'id': 'rot', 'name': 'Old cycle', 'scheduling_mode': 'ROTATING',
+      'is_active': 1, 'created_at': DateTime(2026, 10, 1).toIso8601String(),
+    });
+    for (final (i, name) in [(0, 'Push'), (1, 'Pull')]) {
+      await d.insert('training_days', {
+        'id': 'rot-d$i', 'routine_id': 'rot', 'name': name, 'tag': 'SAT',
+        'order_index': i, 'focus': '', 'note': '', 'is_rest_day': 0,
+      });
+    }
+    await d.insert('exercises', {
+      'id': 'rot-e0', 'day_id': 'rot-d1', 'name': 'T-Bar Row',
+      'target_sets': 3, 'target_reps_min': 8, 'target_reps_max': 12,
+      'target_weight_kg': 0.0, 'rest_default_s': 60, 'note': '',
+      'video_url': '', 'muscle_group': 'Back', 'order_index': 0,
+    });
+    final loaded = await PlanRepository().load('rot');
+    expect(loaded.mode, SchedulingMode.rotating);
+    expect(loaded.days.map((x) => x.tag), ['D1', 'D2']);
+    await PlanRepository().save(loaded);
+    final days = await db.getDaysForRoutine('rot');
+    expect(days.map((x) => x['id']), ['rot-d0', 'rot-d1']);
+    expect(days.map((x) => x['name']), ['Push', 'Pull']);
+    expect(days.map((x) => x['tag']), ['D1', 'D2']);
+    expect((await db.getExercisesForDay('rot-d1')).single['id'], 'rot-e0');
   });
 }
