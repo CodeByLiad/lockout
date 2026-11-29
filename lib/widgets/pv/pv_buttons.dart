@@ -18,6 +18,7 @@ class PvPillButton extends StatelessWidget {
     this.tone = PvPillTone.ink,
     this.expand = false,
     this.height = 56,
+    this.labelSize,
   });
 
   final String label;
@@ -30,6 +31,9 @@ class PvPillButton extends StatelessWidget {
   final PvPillTone tone;
   final bool expand;
   final double height;
+
+  /// Overrides the label's font size (the 58dp artboard CTAs use 16).
+  final double? labelSize;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +50,12 @@ class PvPillButton extends StatelessWidget {
     };
     final enabled = onPressed != null;
     final minHeight = math.max(height, 48.0);
-    final text = Theme.of(context).textTheme.labelLarge!.copyWith(color: fg);
+    final text = Theme.of(context).textTheme.labelLarge!.copyWith(
+      color: fg,
+      fontSize: labelSize,
+      // Main.dc.html's Start workout pill: 15 w700 beside the disc.
+      fontWeight: leadingDisc && icon != null ? FontWeight.w700 : null,
+    );
     final shape = StadiumBorder(side: side);
     final disc = leadingDisc && icon != null;
 
@@ -57,7 +66,7 @@ class PvPillButton extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-              child: Icon(icon, size: 20, color: fill),
+              child: Icon(icon, size: 16, color: fill),
             )
           : Icon(icon, size: 20, color: fg);
     }
@@ -98,7 +107,7 @@ class PvPillButton extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: minHeight),
                 child: Padding(
-                  padding: EdgeInsets.only(left: disc ? 10 : 22, right: 22),
+                  padding: EdgeInsets.only(left: disc ? 8 : 22, right: 22),
                   child: Align(
                     widthFactor: expand ? null : 1,
                     heightFactor: 1,
@@ -161,7 +170,13 @@ class PvIconCircle extends StatelessWidget {
             child: Center(
               child: Opacity(
                 opacity: enabled ? 1 : 0.4,
-                child: Material(
+                child: DecoratedBox(
+                  // Artboard back circles: white with the card shadow.
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: background == null ? c.shadow : null,
+                  ),
+                  child: Material(
                   color: background ?? c.card,
                   shape: const CircleBorder(),
                   clipBehavior: Clip.antiAlias,
@@ -173,11 +188,12 @@ class PvIconCircle extends StatelessWidget {
                       height: size,
                       child: Icon(
                         icon,
-                        size: size * 0.5,
+                        size: (size * 0.4).clamp(16.0, 22.0),
                         color: foreground ?? c.ink,
                       ),
                     ),
                   ),
+                ),
                 ),
               ),
             ),

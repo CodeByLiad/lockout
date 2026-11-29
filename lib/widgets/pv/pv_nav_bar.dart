@@ -49,9 +49,10 @@ class PvNavBar extends StatelessWidget {
           boxShadow: [
             for (final s in c.shadow)
               BoxShadow(
-                color: s.color.withValues(alpha: (s.color.a * 1.6).clamp(0, 1)),
-                blurRadius: s.blurRadius,
-                offset: s.offset,
+                // Main.dc.html `.nav`: 0 14px 34px at .18 (card shadow is .10).
+                color: s.color.withValues(alpha: (s.color.a * 1.8).clamp(0, 1)),
+                blurRadius: 34,
+                offset: const Offset(0, 14),
               ),
           ],
         ),
@@ -108,6 +109,10 @@ class _InactiveTab extends StatelessWidget {
   }
 }
 
+const _pill = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(24)),
+);
+
 class _ActiveTab extends StatelessWidget {
   const _ActiveTab({
     required this.tab,
@@ -125,7 +130,7 @@ class _ActiveTab extends StatelessWidget {
     final style = Theme.of(context)
         .textTheme
         .labelLarge!
-        .copyWith(color: c.onPrimary);
+        .copyWith(color: c.onPrimary, fontSize: 14, fontWeight: FontWeight.w700);
     return Semantics(
       button: true,
       selected: true,
@@ -136,19 +141,19 @@ class _ActiveTab extends StatelessWidget {
         curve: Curves.easeOutCubic,
         child: Material(
           color: c.primary,
-          shape: const StadiumBorder(),
+          shape: _pill,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            customBorder: const StadiumBorder(),
+            customBorder: _pill,
             child: SizedBox(
               height: 48,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(14, 0, 18, 0),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(tab.selectedIcon, size: 22, color: c.onPrimary),
+                    Icon(tab.selectedIcon, size: 20, color: c.onPrimary),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(

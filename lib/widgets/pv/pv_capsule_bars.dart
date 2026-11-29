@@ -10,6 +10,7 @@ class PvBar {
     this.highlight = false,
     this.faded = false,
     this.tooltip,
+    this.showDot = false,
   });
 
   final String label;
@@ -17,8 +18,12 @@ class PvBar {
   /// 0..1 of the track that is filled, from the bottom.
   final double fraction;
 
-  /// Today: filled in the warm colour with a light dot on top.
+  /// Today: filled in the warm colour, label in the warm colour.
   final bool highlight;
+
+  /// Draws a light dot near the top of the fill (Progress.dc.html's
+  /// highlighted bar). Main.dc.html's week bars have none.
+  final bool showDot;
 
   /// Planned but not done yet: the fill is drawn at 30% opacity.
   final bool faded;
@@ -47,7 +52,7 @@ class PvCapsuleBars extends StatelessWidget {
     final labelStyle = Theme.of(context)
         .textTheme
         .labelSmall
-        ?.copyWith(color: c.muted);
+        ?.copyWith(color: c.muted, fontSize: 10, fontWeight: FontWeight.w700);
     return Semantics(
       label: semanticLabel,
       container: true,
@@ -75,7 +80,13 @@ class PvCapsuleBars extends StatelessWidget {
                       const SizedBox(height: 6),
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(bar.label, style: labelStyle, maxLines: 1),
+                        child: Text(
+                          bar.label,
+                          style: bar.highlight
+                              ? labelStyle?.copyWith(color: c.warm)
+                              : labelStyle,
+                          maxLines: 1,
+                        ),
                       ),
                     ],
                   ),
@@ -123,7 +134,7 @@ class _Capsule extends StatelessWidget {
                   color: bar.faded ? fill.withValues(alpha: .3) : fill,
                   borderRadius: radius,
                 ),
-                child: bar.highlight && fraction > 0
+                child: bar.showDot && fraction > 0
                     ? Align(
                         alignment: Alignment.topCenter,
                         child: Padding(

@@ -35,10 +35,14 @@ class PvSegmented<T> extends StatelessWidget {
           boxShadow: c.shadow,
         ),
         child: Padding(
-          padding: const EdgeInsets.all(5),
+          // Settings.dc.html: 5dp inset, 4dp gaps, 40dp segments. The
+          // vertical inset sits inside each segment's tap area so the target
+          // stays 50dp tall.
+          padding: const EdgeInsets.symmetric(horizontal: 5),
           child: Row(
             children: [
-              for (final (value, optionLabel) in options)
+              for (final (i, (value, optionLabel)) in options.indexed) ...[
+                if (i > 0) const SizedBox(width: 4),
                 Expanded(
                   child: Semantics(
                     inMutuallyExclusiveGroup: true,
@@ -49,12 +53,14 @@ class PvSegmented<T> extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onChanged(value),
-                      child: AnimatedContainer(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: AnimatedContainer(
                         duration: reduced
                             ? Duration.zero
                             : const Duration(milliseconds: 200),
                         curve: Curves.easeOut,
-                        constraints: const BoxConstraints(minHeight: 48),
+                        constraints: const BoxConstraints(minHeight: 40),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
@@ -68,13 +74,17 @@ class PvSegmented<T> extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.labelLarge!.copyWith(
-                            color: value == selected ? c.card : c.ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: value == selected ? c.card : c.muted,
                           ),
                         ),
+                      ),
                       ),
                     ),
                   ),
                 ),
+              ],
             ],
           ),
         ),

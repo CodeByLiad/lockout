@@ -174,7 +174,11 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: text.labelLarge?.copyWith(color: c.muted),
+                    style: text.labelMedium?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: c.muted,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 48),
@@ -188,23 +192,20 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
               const SizedBox(height: 14),
               _stepsCard(c, text),
             ],
-            const SizedBox(height: 16),
-            PvPillButton(
-              label: 'Watch a real video on YouTube',
-              icon: Icons.smart_display_outlined,
-              tone: PvPillTone.outline,
-              expand: true,
-              height: 48,
-              onPressed: _openYouTube,
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
+            _youTubeButton(c, text),
+            const SizedBox(height: 14),
             Text(
               [
                 if (_media.hasDrawing) 'Illustrations: Everkinetic, CC BY-SA 4.0',
                 'Muscle map: react-body-highlighter, MIT',
               ].join(' · '),
               textAlign: TextAlign.center,
-              style: text.bodySmall?.copyWith(color: c.muted),
+              style: text.bodySmall?.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w400,
+                color: c.muted,
+              ),
             ),
           ],
         ),
@@ -272,7 +273,13 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     }
 
     final animated = hasDrawing && !_reduced;
-    return SizedBox(
+    return DecoratedBox(
+      // Player.dc.html media card: radius 30, lilac, the card shadow.
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: c.shadow,
+      ),
+      child: SizedBox(
       height: 300,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(30),
@@ -281,14 +288,18 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
           child: Stack(
             children: [
               Positioned.fill(
+                // `left:50%; top:55%` of the 300dp card, a 260x200 ellipse
+                // with `radial-gradient(circle, ...)` sized to the farthest
+                // corner (164dp = .82 of the 200dp short side).
                 child: Align(
-                  alignment: const Alignment(0, 0.1),
+                  alignment: const Alignment(0, 0.3),
                   child: Container(
                     width: 260,
                     height: 200,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+                    decoration: ShapeDecoration(
+                      shape: const OvalBorder(),
                       gradient: RadialGradient(
+                        radius: .82,
                         colors: [
                           tile.card.withValues(alpha: .9),
                           tile.card.withValues(alpha: 0),
@@ -303,13 +314,13 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                 left: 30,
                 right: 30,
                 top: 18,
-                bottom: 78,
+                bottom: 70,
                 child: art,
               ),
               Positioned(
                 left: 18,
                 right: 18,
-                bottom: 14,
+                bottom: 16,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -346,10 +357,12 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          _bar(active: !_showEnd, on: tile.ink, off: tile.card),
+                          // Start bar stays filled; the end bar fills on
+                          // the end pose (Player.dc.html barA / barB).
+                          _bar(active: true, on: tile.primary),
                           const SizedBox(width: 6),
-                          _bar(active: _showEnd, on: tile.ink, off: tile.card),
-                          const SizedBox(width: 8),
+                          _bar(active: _showEnd, on: tile.primary),
+                          const SizedBox(width: 12),
                           Text(
                             _showEnd ? 'End pose' : 'Start pose',
                             style: text.labelSmall?.copyWith(color: tile.muted),
@@ -364,15 +377,62 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
-  Widget _bar({required bool active, required Color on, required Color off}) =>
+  /// Player.dc.html: 46dp pill, 1.5dp soft border, 18dp icon, 14 w700.
+  Widget _youTubeButton(LockoutColors c, TextTheme text) {
+    final shape = StadiumBorder(
+      side: BorderSide(color: Color.lerp(c.primary, c.card, .7)!, width: 1.5),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Watch a real video on YouTube',
+      excludeSemantics: true,
+      child: PvPressScale(
+        child: Material(
+          color: c.card.withValues(alpha: 0),
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _openYouTube,
+            customBorder: shape,
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.smart_display_outlined, size: 18, color: c.ink),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Watch a real video on YouTube',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelLarge?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: c.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bar({required bool active, required Color on}) =>
       Expanded(
         child: Container(
           height: 5,
           decoration: BoxDecoration(
-            color: active ? on : off.withValues(alpha: .7),
+            color: active ? on : on.withValues(alpha: .25),
             borderRadius: BorderRadius.circular(3),
           ),
         ),
@@ -396,7 +456,10 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: text.labelMedium?.copyWith(color: c.muted)),
+            Text(
+              label,
+              style: text.labelMedium?.copyWith(fontSize: 12, color: c.muted),
+            ),
             const SizedBox(height: 2),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,8 +477,11 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                 Flexible(
                   child: Text(
                     value,
-                    style: text.titleSmall
-                        ?.copyWith(color: c.ink, fontWeight: weight),
+                    style: text.titleSmall?.copyWith(
+                      color: c.ink,
+                      fontWeight: weight,
+                      fontSize: weight == FontWeight.w800 ? 15 : 14,
+                    ),
                   ),
                 ),
               ],
@@ -452,6 +518,7 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                   Text(
                     targets,
                     style: text.labelLarge?.copyWith(
+                      fontSize: 13,
                       color: c.primary,
                       fontWeight: FontWeight.w800,
                     ),
@@ -496,7 +563,12 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                 Expanded(
                   child: Text(
                     _media.steps[i],
-                    style: text.bodyMedium?.copyWith(color: c.ink),
+                    style: text.bodyMedium?.copyWith(
+                      fontSize: 13,
+                      height: 1.45,
+                      fontWeight: FontWeight.w500,
+                      color: c.ink,
+                    ),
                   ),
                 ),
               ],

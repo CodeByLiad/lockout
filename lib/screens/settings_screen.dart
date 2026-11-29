@@ -24,6 +24,7 @@ import '../widgets/house/nv_switch.dart';
 import '../widgets/house/nv_text_field.dart';
 import '../widgets/pv/pv.dart';
 import 'about_screen.dart';
+import 'settings_hub.dart' show SettingsProfileCard;
 
 /// The settings content, independent of how it is presented.
 ///
@@ -977,77 +978,11 @@ class SettingsBodyState extends State<SettingsBody> {
   /// name, current weight and goal, and an Edit pill into the unified
   /// profile editor.
   Widget _buildHeader(BuildContext context) {
-    final c = LockoutColors.of(context);
-    final text = Theme.of(context).textTheme;
-    final name = _profileName.isEmpty ? 'Your profile' : _profileName;
-    final initial = _profileName.isEmpty
-        ? null
-        : _profileName.characters.first.toUpperCase();
-    final parts = <String>[
-      if (_currentWeightKg != null)
-        DisplayUnits.format(context, _currentWeightKg!),
-      if (_goalTargetKg != null && _goalTargetKg! > 0)
-        'goal ${DisplayUnits.format(context, _goalTargetKg!)}',
-    ];
-    return PvCard(
-      color: c.primary,
-      padding: EdgeInsets.zero,
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: PvSunsetGlow(
-              size: Size(220, 160),
-              alignment: Alignment.bottomRight,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(LockoutTheme.spaceMd),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.onPrimary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: initial == null
-                      ? Icon(Icons.person_rounded, color: c.primary)
-                      : Text(
-                          initial,
-                          style: text.titleLarge?.copyWith(color: c.primary),
-                        ),
-                ),
-                const SizedBox(width: LockoutTheme.spaceMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: text.titleLarge?.copyWith(color: c.onPrimary),
-                      ),
-                      if (parts.isNotEmpty)
-                        Text(
-                          parts.join(' · '),
-                          style: text.bodyMedium?.copyWith(color: c.onPrimary),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: LockoutTheme.spaceSm),
-                PvPillButton(
-                  label: 'Edit',
-                  tone: PvPillTone.soft,
-                  height: 48,
-                  onPressed: _openProfile,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return SettingsProfileCard(
+      name: _profileName,
+      weightKg: _currentWeightKg,
+      targetKg: _goalTargetKg,
+      onEdit: _openProfile,
     );
   }
 
