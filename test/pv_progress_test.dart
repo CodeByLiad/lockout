@@ -26,7 +26,7 @@ void main() {
 
   testWidgets('volume bars run Saturday to Friday', (t) async {
     await pumpPage(t, ProgressTab(clock: () => now));
-    final bars = t.widget<PvCapsuleBars>(find.byType(PvCapsuleBars)).bars;
+    final bars = t.widget<ProgressVolumeBars>(find.byType(ProgressVolumeBars)).bars;
     expect(bars.map((b) => b.label), [
       'Sat',
       'Sun',
@@ -36,7 +36,7 @@ void main() {
       'Thu',
       'Fri',
     ]);
-    expect(find.text('This week · 7–13 Nov 2026'), findsOneWidget);
+    expect(find.text('Sat 7 – Fri 13 Nov'), findsOneWidget);
   });
 
   testWidgets('the highlight lands on the highest-volume day', (t) async {
@@ -44,7 +44,7 @@ void main() {
     await _log('b', '2026-11-10', 3120);
     await _log('c', '2026-11-12', 900);
     await pumpPage(t, ProgressTab(clock: () => now));
-    final bars = t.widget<PvCapsuleBars>(find.byType(PvCapsuleBars)).bars;
+    final bars = t.widget<ProgressVolumeBars>(find.byType(ProgressVolumeBars)).bars;
     expect([for (final b in bars) if (b.highlight) b.label], ['Tue']);
     expect(bars[3].fraction, 1);
     expect(find.byKey(const ValueKey('progress-best-bubble')), findsOneWidget);

@@ -137,9 +137,11 @@ void main() {
       ).toMap(),
     );
     await pumpPage(t, const ProgressTab());
-    expect(find.text('No workouts in this period'), findsOneWidget);
+    expect(find.text('No workouts yet this week'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('progress-range')));
+    await settle(t);
     await press(t, 'All time');
     expect(find.text('2020'), findsOneWidget);
-    expect(find.text('Volume by year'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Volume by year')), findsOneWidget);
   });
 }

@@ -61,6 +61,10 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull, reason: label);
     }
+    // Food and Progress follow their artboards (no settings circle), so
+    // settings opens from Today.
+    await tester.tap(find.bySemanticsLabel('Today').first);
+    await settle(tester);
     await tester.tap(find.byKey(const ValueKey('open-settings')).first);
     await settle(tester);
     expect(tester.takeException(), isNull);

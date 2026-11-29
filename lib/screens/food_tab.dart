@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../theme/lockout_colors.dart';
@@ -36,6 +38,9 @@ class FoodTabState extends State<FoodTab> {
   int _targetKcal = DatabaseService.defaultCalorieTarget;
   double _burnedKcal = 0;
   bool _countBurn = true;
+
+  /// Protein, carb and fat targets in grams from the nutrition plan.
+  (int, int, int)? _macroTargets;
   bool _isLoading = true;
   DateTime _date = DateTime.now();
   String? _loadError;
@@ -71,6 +76,10 @@ class FoodTabState extends State<FoodTab> {
       _targetKcal = snapshot.calorieTarget;
       _burnedKcal = burned;
       _countBurn = countBurn;
+      final plan = snapshot.nutrition;
+      _macroTargets = plan == null
+          ? null
+          : (plan.proteinG, plan.carbG, plan.fatG);
       _isLoading = false;
       _loadError = null;
     });
@@ -205,93 +214,142 @@ class FoodTabState extends State<FoodTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        date,
-                        style: text.bodyMedium?.copyWith(color: c.muted),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              date,
+                              style: _fs(context, 13, FontWeight.w600, c.muted),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          _DayChevron(
+                            key: const ValueKey('previous-food-day'),
+                            icon: Icons.chevron_left_rounded,
+                            label: 'Previous day',
+                            onTap: () {
+                              setState(
+                                () => _date = _date.subtract(
+                                  const Duration(days: 1),
+                                ),
+                              );
+                              reload();
+                            },
+                          ),
+                          _DayChevron(
+                            key: const ValueKey('next-food-day'),
+                            icon: Icons.chevron_right_rounded,
+                            label: 'Next day',
+                            onTap: () {
+                              setState(
+                                () => _date = _date.add(
+                                  const Duration(days: 1),
+                                ),
+                              );
+                              reload();
+                            },
+                          ),
+                        ],
                       ),
                       Semantics(
                         header: true,
                         child: Text(
                           'Food',
-                          style: text.headlineLarge?.copyWith(
-                            color: c.ink,
-                            fontWeight: FontWeight.w800,
+                          style: _fs(
+                            context,
+                            30,
+                            FontWeight.w800,
+                            c.ink,
+                            letterSpacing: -0.9,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                PvIconCircle(
-                  key: const ValueKey('food-search'),
-                  icon: Icons.search_rounded,
-                  semanticLabel: 'Search foods',
-                  onPressed: _addFood,
-                ),
-                if (widget.onOpenSettings != null) ...[
-                  const SizedBox(width: 4),
-                  PvIconCircle(
-                    key: const ValueKey('open-settings'),
-                    icon: Icons.settings_outlined,
-                    semanticLabel: 'Settings',
-                    onPressed: widget.onOpenSettings,
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                PvIconCircle(
-                  key: const ValueKey('previous-food-day'),
-                  icon: Icons.chevron_left_rounded,
-                  semanticLabel: 'Previous day',
-                  size: 40,
-                  onPressed: () {
-                    setState(
-                      () => _date = _date.subtract(const Duration(days: 1)),
-                    );
-                    reload();
-                  },
-                ),
-                Expanded(
-                  child: Text(
-                    DateFormat('EEE, d MMM').format(_date),
-                    textAlign: TextAlign.center,
-                    style: text.titleSmall?.copyWith(color: c.ink),
-                  ),
-                ),
-                PvIconCircle(
-                  key: const ValueKey('next-food-day'),
-                  icon: Icons.chevron_right_rounded,
-                  semanticLabel: 'Next day',
-                  size: 40,
-                  onPressed: () {
-                    setState(() => _date = _date.add(const Duration(days: 1)));
-                    reload();
-                  },
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: c.shadow,
+                      ),
+                      child: const SizedBox(width: 44, height: 44),
+                    ),
+                    PvIconCircle(
+                      key: const ValueKey('food-search'),
+                      icon: Icons.search_rounded,
+                      semanticLabel: 'Search foods',
+                      onPressed: _addFood,
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             PvCard(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
-                  LayoutBuilder(
-                    builder: (context, box) => PvHalfGauge(
-                      key: const ValueKey('food-gauge'),
-                      width: box.maxWidth.clamp(0.0, 260.0),
-                      fraction: budget <= 0 ? 0 : _totalKcal / budget,
-                      centerValue: '${remaining.abs()}',
-                      centerLabel: remaining >= 0 ? 'kcal left' : 'kcal over',
-                      semanticLabel: remaining >= 0
-                          ? '$remaining kcal left'
-                          : '${-remaining} kcal over target',
+                  Semantics(
+                    key: const ValueKey('food-gauge'),
+                    label: remaining >= 0
+                        ? '$remaining kcal left'
+                        : '${-remaining} kcal over target',
+                    excludeSemantics: true,
+                    child: SizedBox(
+                      width: 230,
+                      height: 128,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.topCenter,
+                        children: [
+                          CustomPaint(
+                            size: const Size(230, 128),
+                            painter: _SunArcPainter(
+                              fraction: budget <= 0 ? 0 : _totalKcal / budget,
+                              track: c.track,
+                              start: c.glowStart,
+                              end: c.glowEnd,
+                            ),
+                          ),
+                          Positioned(
+                            // 70dp from the card top in the artboard, less
+                            // the card's 18dp padding.
+                            top: 52,
+                            child: Column(
+                              children: [
+                                Text(
+                                  '${remaining.abs()}',
+                                  style: _fs(
+                                    context,
+                                    34,
+                                    FontWeight.w800,
+                                    c.ink,
+                                    letterSpacing: -1.02,
+                                  ),
+                                ),
+                                Text(
+                                  remaining >= 0 ? 'kcal left' : 'kcal over',
+                                  style: _fs(
+                                    context,
+                                    12,
+                                    FontWeight.w700,
+                                    c.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _GaugeStat(value: '$_targetKcal', label: 'Target'),
                       _GaugeStat(value: '$_totalKcal', label: 'Eaten'),
@@ -307,39 +365,45 @@ class FoodTabState extends State<FoodTab> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _MacroTile(
-                    tone: PvTileTone.blue,
-                    label: 'Protein',
-                    grams: _totalProtein,
-                    fraction: share(_totalProtein),
-                    bar: c.primary,
+            const SizedBox(height: 14),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _MacroTile(
+                      fill: c.tileBlue,
+                      label: 'Protein',
+                      grams: _totalProtein,
+                      target: _macroTargets?.$1,
+                      share: share(_totalProtein),
+                      bar: c.primary,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _MacroTile(
-                    tone: PvTileTone.yellow,
-                    label: 'Carbs',
-                    grams: _totalCarb,
-                    fraction: share(_totalCarb),
-                    bar: c.ink,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MacroTile(
+                      fill: c.tileYellow,
+                      label: 'Carbs',
+                      grams: _totalCarb,
+                      target: _macroTargets?.$2,
+                      share: share(_totalCarb),
+                      bar: _deep(context, c.tileYellow),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _MacroTile(
-                    tone: PvTileTone.peach,
-                    label: 'Fat',
-                    grams: _totalFat,
-                    fraction: share(_totalFat),
-                    bar: c.warm,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MacroTile(
+                      fill: c.tilePeach,
+                      label: 'Fat',
+                      grams: _totalFat,
+                      target: _macroTargets?.$3,
+                      share: share(_totalFat),
+                      bar: c.warm,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (_loadError != null) ...[
               const SizedBox(height: 16),
@@ -351,21 +415,11 @@ class FoodTabState extends State<FoodTab> {
                 onPressed: reload,
               ),
             ],
-            const SizedBox(height: 20),
-            const PvSectionHeader(title: 'Your meals'),
-            const SizedBox(height: 8),
             for (var i = 0; i < allSlots.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(top: 14),
                 child: _mealCard(allSlots[i], i, c, text),
               ),
-            const SizedBox(height: 4),
-            PvPillButton(
-              label: 'Log food',
-              icon: Icons.add_rounded,
-              expand: true,
-              onPressed: _addFood,
-            ),
           ],
         ),
       ),
@@ -383,10 +437,16 @@ class FoodTabState extends State<FoodTab> {
     final kcal = entries.fold<int>(0, (sum, f) => sum + f.kcal);
     final names = entries.map((e) => e.name).join(', ');
     final tint = [c.tileYellow, c.tileBlue, c.tileLilac, c.tilePeach][i % 4];
+    final iconColor = [
+      _deep(context, c.tileYellow),
+      c.primary,
+      _deep(context, c.tileLilac),
+      c.warm,
+    ][i % 4];
     final icon = [
-      Icons.wb_twilight_rounded,
       Icons.wb_sunny_outlined,
-      Icons.nightlight_outlined,
+      Icons.rice_bowl_outlined,
+      Icons.dark_mode_outlined,
       Icons.apple_outlined,
       Icons.restaurant_rounded,
     ][i % 5];
@@ -405,7 +465,7 @@ class FoodTabState extends State<FoodTab> {
                   color: tint,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(icon, color: c.onTile),
+                child: Icon(icon, size: 22, color: iconColor),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -414,10 +474,7 @@ class FoodTabState extends State<FoodTab> {
                   children: [
                     Text(
                       slot,
-                      style: text.titleSmall?.copyWith(
-                        color: c.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: _fs(context, 15, FontWeight.w800, c.ink),
                     ),
                     Text(
                       entries.isEmpty
@@ -425,11 +482,12 @@ class FoodTabState extends State<FoodTab> {
                           : '$names · $kcal kcal',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(color: c.muted),
+                      style: _fs(context, 12, FontWeight.w600, c.muted),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               PvIconCircle(
                 key: ValueKey('add-$slot'),
                 icon: Icons.add_rounded,
@@ -484,6 +542,103 @@ class FoodTabState extends State<FoodTab> {
   }
 }
 
+/// Artboard type: a fixed px size and weight on the body font.
+TextStyle _fs(
+  BuildContext context,
+  double size,
+  FontWeight weight,
+  Color color, {
+  double letterSpacing = 0,
+}) =>
+    (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      letterSpacing: letterSpacing,
+      height: 1.25,
+    );
+
+/// The deep ink of a pastel tile's hue (the artboard's gold on yellow and
+/// violet on lilac), derived from the theme so dark mode follows.
+Color _deep(BuildContext context, Color tile) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return HSLColor.fromColor(tile).withLightness(dark ? .7 : .38).toColor();
+}
+
+/// Small chevron beside the date line that steps the day.
+class _DayChevron extends StatelessWidget {
+  const _DayChevron({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 16,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: Icon(icon, size: 18, color: c.muted),
+        ),
+      ),
+    );
+  }
+}
+
+/// The artboard's half arc: r=95 around (115,118) in a 230x128 box, an 18dp
+/// round-capped stroke on the track, filled with the sunset gradient.
+class _SunArcPainter extends CustomPainter {
+  _SunArcPainter({
+    required this.fraction,
+    required this.track,
+    required this.start,
+    required this.end,
+  });
+
+  final double fraction;
+  final Color track;
+  final Color start;
+  final Color end;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 18.0;
+    const radius = 95.0;
+    final center = Offset(size.width / 2, size.height - 10);
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, math.pi, math.pi, false, paint..color = track);
+    final f = fraction.isFinite ? fraction.clamp(0.0, 1.0) : 0.0;
+    if (f <= 0) return;
+    paint.shader = LinearGradient(
+      colors: [start, end],
+    ).createShader(Rect.fromLTRB(rect.left, rect.top, rect.right, center.dy));
+    canvas.drawArc(rect, math.pi, math.pi * f, false, paint);
+  }
+
+  @override
+  bool shouldRepaint(_SunArcPainter old) =>
+      old.fraction != fraction ||
+      old.track != track ||
+      old.start != start ||
+      old.end != end;
+}
+
 class _GaugeStat extends StatelessWidget {
   const _GaugeStat({
     super.key,
@@ -499,18 +654,17 @@ class _GaugeStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = LockoutColors.of(context);
-    final text = Theme.of(context).textTheme;
-    return Expanded(
+    // Flexible keeps the artboard's space-around spacing while the row fits
+    // and lets a stat shrink instead of overflowing at large text sizes.
+    return Flexible(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             value,
-            style: text.titleMedium?.copyWith(
-              color: color ?? c.ink,
-              fontWeight: FontWeight.w800,
-            ),
+            style: _fs(context, 15, FontWeight.w800, color ?? c.ink),
           ),
-          Text(label, style: text.bodySmall?.copyWith(color: c.muted)),
+          Text(label, style: _fs(context, 12, FontWeight.w600, c.muted)),
         ],
       ),
     );
@@ -519,48 +673,60 @@ class _GaugeStat extends StatelessWidget {
 
 class _MacroTile extends StatelessWidget {
   const _MacroTile({
-    required this.tone,
+    required this.fill,
     required this.label,
     required this.grams,
-    required this.fraction,
+    required this.target,
+    required this.share,
     required this.bar,
   });
 
-  final PvTileTone tone;
+  final Color fill;
   final String label;
   final double grams;
-  final double fraction;
+
+  /// Daily target in grams from the nutrition plan; null when there is none,
+  /// and the bar then shows this macro's share of today's total instead.
+  final int? target;
+  final double share;
   final Color bar;
 
   @override
   Widget build(BuildContext context) {
     final c = LockoutColors.of(context);
-    final text = Theme.of(context).textTheme;
-    return PvTile(
-      tone: tone,
-      radius: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: text.labelMedium),
-          Text(
-            '${_num(grams)} g',
-            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: SizedBox(
-              height: 6,
-              child: LinearProgressIndicator(
-                value: fraction.clamp(0.0, 1.0),
-                backgroundColor: c.card.withValues(alpha: 0.7),
-                valueColor: AlwaysStoppedAnimation(bar),
+    final t = target;
+    final fraction = t != null && t > 0 ? grams / t : share;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: _fs(context, 12, FontWeight.w700, c.onTile)),
+            const SizedBox(height: 6),
+            Text(
+              t != null && t > 0 ? '${_num(grams)} / ${t}g' : '${_num(grams)} g',
+              style: _fs(context, 16, FontWeight.w800, c.onTile),
+            ),
+            const Spacer(),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: SizedBox(
+                height: 6,
+                child: LinearProgressIndicator(
+                  value: fraction.isFinite ? fraction.clamp(0.0, 1.0) : 0,
+                  backgroundColor: c.card.withValues(alpha: 0.7),
+                  valueColor: AlwaysStoppedAnimation(bar),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
