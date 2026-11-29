@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lockout/screens/today_tab.dart';
 import 'package:lockout/widgets/pv/pv.dart';
@@ -56,5 +57,15 @@ void main() {
     await seedWeekdayPlanWithToday('Chest & Back', exercises: 7, sets: 15);
     await pumpAtNarrowLargeText(t, TodayTab(onNavigate: (_, {segment}) {}));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('start workout keeps its whole label at phone width', (t) async {
+    await seedWeekdayPlanWithToday('Chest & Back', exercises: 7, sets: 15);
+    await t.binding.setSurfaceSize(const Size(412, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await pumpPage(t, TodayTab(onNavigate: (_, {segment}) {}));
+    await settle(t);
+    final label = t.renderObject<RenderParagraph>(find.text('Start workout'));
+    expect(label.didExceedMaxLines, isFalse);
   });
 }

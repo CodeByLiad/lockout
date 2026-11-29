@@ -1238,9 +1238,12 @@ class TodayTabState extends State<TodayTab> {
                 Text(body, style: text.bodyMedium?.copyWith(color: c.muted)),
                 const SizedBox(height: 18),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    // Only the pill flexes, so it keeps its full label and
+                    // shrinks only when the preview circle truly needs room.
                     Flexible(child: primary),
-                    const Spacer(),
+                    const SizedBox(width: 12),
                     if (hasPlan || recovery)
                       PvIconCircle(
                         icon: Icons.visibility_outlined,
