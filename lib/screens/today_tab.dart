@@ -4,7 +4,6 @@ import '../services/display_units.dart';
 
 import 'progress_tab.dart' show ProgressSegment;
 import '../theme/lockout_shapes.dart';
-import '../theme/lockout_semantics.dart';
 import '../theme/lockout_theme.dart';
 import '../models/models.dart';
 import '../services/burn_service.dart';
@@ -14,15 +13,14 @@ import '../services/goal_service.dart';
 import '../services/numeric_guard.dart';
 import '../services/schedule_service.dart';
 import '../widgets/house/nv_exercise_picker.dart';
-import '../widgets/house/nv_set_row.dart';
 import '../widgets/house/nv_button.dart';
 import '../widgets/house/nv_expressive.dart';
-import '../widgets/house/nv_cards.dart';
 import '../widgets/house/nv_grouped_list.dart';
 import '../widgets/house/nv_dialog.dart';
 import '../widgets/house/nv_sheet.dart';
-import '../widgets/house/nv_wavy_progress.dart';
-import 'exercise_video_screen.dart';
+import 'exercise_player_screen.dart';
+import '../theme/lockout_colors.dart';
+import '../widgets/pv/pv.dart';
 
 /// One set inside a running session.
 class _LiveSet {
@@ -40,6 +38,10 @@ class _LiveExercise {
   final String videoUrl;
   final int restSeconds;
   final String targetLabel;
+  final String muscleGroup;
+  final int targetSets;
+  final int repsMin;
+  final int repsMax;
   final List<_LiveSet> sets;
 
   /// Completed sets from the last time this exercise was trained.
@@ -52,6 +54,10 @@ class _LiveExercise {
     required this.restSeconds,
     required this.targetLabel,
     required this.sets,
+    this.muscleGroup = '',
+    this.targetSets = 0,
+    this.repsMin = 0,
+    this.repsMax = 0,
   });
 
   int get completedCount => sets.where((s) => s.completed).length;
@@ -181,7 +187,7 @@ class TodayTabState extends State<TodayTab> {
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
-    if (_workoutRoute != null || _restSheetOpen) {
+    if (_workoutRoute != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _sessionRevision.value++;
       });
@@ -194,6 +200,7 @@ class TodayTabState extends State<TodayTab> {
       builder: (routeContext) => ValueListenableBuilder<int>(
         valueListenable: _sessionRevision,
         builder: (_, revision, child) => Scaffold(
+          backgroundColor: LockoutColors.of(routeContext).canvas,
           body: SafeArea(
             bottom: false,
             child: Padding(
@@ -206,7 +213,6 @@ class TodayTabState extends State<TodayTab> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_restRunning) _buildRestBar(),
                 Padding(
                   padding: const EdgeInsets.all(LockoutTheme.cardPadding),
                   child: _workoutActions(),
@@ -226,11 +232,14 @@ class TodayTabState extends State<TodayTab> {
   ScheduledDay? _scheduled;
   Routine? _activeRoutine;
   bool _planHasDays = false;
+  List<TrainingDay> _days = const [];
+
+  /// The 'profile_name' setting; empty greets with "Hi there".
+  String _profileName = '';
   ScheduledDay? _sessionScheduled;
   List<SessionLog> _recentSessions = [];
   bool _sessionSaving = false;
   bool _confirmingFinish = false;
-  bool _restSheetOpen = false;
   bool _isLoading = true;
 
   /// Settings > Nutrition: whether workout burn widens today's food budget.
@@ -307,8 +316,11 @@ class TodayTabState extends State<TodayTab> {
     final days = active == null
         ? const []
         : await db.getDaysForRoutine(active['id'] as String);
+    final profileName = await db.getSetting('profile_name');
     if (!mounted) return;
     setState(() {
+      _profileName = profileName;
+      _days = days.map((d) => TrainingDay.fromMap(d)).toList();
       _scheduled = resolved;
       _activeRoutine = active == null ? null : Routine.fromMap(active);
       _planHasDays = days.isNotEmpty;
@@ -430,6 +442,10 @@ class TodayTabState extends State<TodayTab> {
           videoUrl: ex.videoUrl,
           restSeconds: ex.restDefaultS,
           targetLabel: ex.targetLabel,
+          muscleGroup: ex.muscleGroup,
+          targetSets: ex.targetSets,
+          repsMin: ex.targetRepsMin,
+          repsMax: ex.targetRepsMax,
           sets: List.generate(
             ex.targetSets,
             (_) =>
@@ -550,7 +566,6 @@ class TodayTabState extends State<TodayTab> {
       _restRunning = true;
       _syncRest();
     });
-    if (widget.presentSessionAsRoute) unawaited(_openRestTimer());
   }
 
   double get _sessionVolumeKg =>
@@ -580,6 +595,9 @@ class TodayTabState extends State<TodayTab> {
       name: picked.name,
       videoUrl: '',
       restSeconds: 60,
+      targetSets: picked.sets,
+      repsMin: picked.repsMin,
+      repsMax: picked.repsMax,
       targetLabel: picked.repsMin == picked.repsMax
           ? '${picked.sets}x${picked.repsMin}'
           : '${picked.sets}x${picked.repsMin}-${picked.repsMax}',
@@ -720,73 +738,145 @@ class TodayTabState extends State<TodayTab> {
   Future<void> _showSavedWorkout(SessionLog session) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (ctx) => NvPage(
-          title: 'Workout saved',
-          footer: NvButton(
-            variant: NvButtonVariant.filled,
-            label: 'Done',
-            large: true,
-            onPressed: () => Navigator.of(ctx).pop(),
-          ),
-          children: [
-            const Center(
-              child: NvIconBadge(
-                icon: Icons.check_rounded,
-                shape: LockoutShape.achievement,
-                size: 120,
-              ),
+        builder: (ctx) {
+          final c = LockoutColors.of(ctx);
+          final text = Theme.of(ctx).textTheme;
+          Widget stat(PvTileTone tone, String label, String value) => PvTile(
+            tone: tone,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: text.labelLarge),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleLarge,
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            Center(
-              child: Text(
-                session.dayName,
-                textAlign: TextAlign.center,
-                style: Theme.of(ctx).textTheme.headlineMedium,
-              ),
-            ),
-            const SizedBox(height: 24),
-            NvSurface(
-              tone: NvTone.primary,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    session.durationLabel,
-                    style: Theme.of(ctx).textTheme.displayMedium,
+          );
+          final kcal = SessionLog.formatKcal(session.kcalBurned);
+          return Scaffold(
+            backgroundColor: c.canvas,
+            body: Stack(
+              children: [
+                const Positioned.fill(
+                  child: PvSunsetGlow(
+                    size: Size(320, 240),
+                    alignment: Alignment.topCenter,
+                    offset: Offset(0, -80),
                   ),
-                  Text(
-                    '${session.totalSets} completed ${session.totalSets == 1 ? 'set' : 'sets'} · ${DisplayUnits.format(ctx, session.totalVolumeKg, decimals: 0)}',
+                ),
+                SafeArea(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 112,
+                          height: 112,
+                          decoration: BoxDecoration(
+                            color: c.success,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 56,
+                            color: c.card,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Workout saved',
+                        textAlign: TextAlign.center,
+                        style: text.headlineMedium?.copyWith(color: c.ink),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        session.dayName,
+                        textAlign: TextAlign.center,
+                        style: text.titleMedium?.copyWith(color: c.muted),
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: stat(
+                              PvTileTone.blue,
+                              'Duration',
+                              session.durationLabel,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: stat(
+                              PvTileTone.lilac,
+                              'Sets',
+                              '${session.totalSets}',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: stat(
+                              PvTileTone.yellow,
+                              'Volume',
+                              DisplayUnits.format(
+                                ctx,
+                                session.totalVolumeKg,
+                                decimals: 0,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: stat(
+                              PvTileTone.peach,
+                              'Burned',
+                              kcal.isEmpty ? 'No estimate' : kcal,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _SavedBurnCard(
+                        sessionId: session.id,
+                        initialKcal: session.kcalBurned,
+                        onChanged: _loadSummary,
+                      ),
+                      const SizedBox(height: 24),
+                      PvPillButton(
+                        label: 'Done',
+                        expand: true,
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                      if (widget.onNavigate != null) ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          style: TextButton.styleFrom(foregroundColor: c.ink),
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            widget.onNavigate?.call(
+                              'progress',
+                              segment: ProgressSegment.history,
+                            );
+                          },
+                          child: const Text('View workout history'),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            _SavedBurnCard(
-              sessionId: session.id,
-              initialKcal: session.kcalBurned,
-              onChanged: _loadSummary,
-            ),
-            const SizedBox(height: 16),
-            NvSurface(
-              child: NvWeekStrip(
-                dates: _recentSessions.map((s) => s.dateStr).toSet(),
-              ),
-            ),
-            const SizedBox(height: 24),
-            if (widget.onNavigate != null)
-              NvButton(
-                variant: NvButtonVariant.tonal,
-                label: 'View workout history',
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  widget.onNavigate?.call(
-                    'progress',
-                    segment: ProgressSegment.history,
-                  );
-                },
-              ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -841,11 +931,18 @@ class TodayTabState extends State<TodayTab> {
   static String _fmtWeight(double v) =>
       v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
-  void _openVideo(String name, String url) {
+  void _openVideo(_LiveExercise ex) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ExerciseVideoScreen(exerciseName: name, videoUrl: url),
+        builder: (_) => ExercisePlayerScreen(
+          exerciseName: ex.name,
+          sets: ex.targetSets > 0 ? ex.targetSets : ex.sets.length,
+          repsMin: ex.repsMin > 0 ? ex.repsMin : null,
+          repsMax: ex.repsMax > 0 ? ex.repsMax : null,
+          restS: ex.restSeconds,
+          videoUrl: ex.videoUrl,
+        ),
       ),
     );
   }
@@ -859,6 +956,7 @@ class TodayTabState extends State<TodayTab> {
       return _buildPreSession(context);
     }
     return Scaffold(
+      backgroundColor: LockoutColors.of(context).canvas,
       body: PopScope(
         canPop: !_sessionActive,
         onPopInvokedWithResult: (didPop, _) {
@@ -871,21 +969,150 @@ class TodayTabState extends State<TodayTab> {
           ),
         ),
       ),
-      bottomNavigationBar: _restRunning ? _buildRestBar() : null,
     );
   }
 
   // --- PRE-SESSION (Today's landing surface) ---
   //
-  // Rebuilt from the house component catalog rather than adapted from
-  // `HomeHub`. The hub was written for the previous design, and adapting it
-  // kept that design's decisions — a stack of uniform cards, an all-caps
-  // caption, a neutral hero — in places no token could reach.
+  // Soft Periwinkle composition (Main.dc.html / TodayDark.dc.html): header,
+  // hero, two tiles, the Saturday-to-Friday week and the latest session.
+
+  static const _weekdayNames = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  static const _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// The Saturday that starts the reporting week holding [now].
+  static DateTime _weekStart(DateTime now) {
+    final d = _dateOnly(now);
+    return d.subtract(Duration(days: (d.weekday - DateTime.saturday) % 7));
+  }
+
+  bool get _weekdayPlan =>
+      _activeRoutine?.schedulingMode == SchedulingMode.weekday;
+
+  /// The non-rest day planned for [date] in a weekday plan, if any.
+  TrainingDay? _plannedOn(DateTime date) {
+    if (!_weekdayPlan) return null;
+    final code = ScheduleService.weekdayCode(date);
+    for (final d in _days) {
+      if (d.tag == code && !d.isRestDay) return d;
+    }
+    return null;
+  }
+
+  String get _greetingName {
+    final name = _profileName.trim();
+    if (name.isEmpty) return 'Hi there';
+    return 'Hi, ${name.split(RegExp(r'\s+')).first}';
+  }
 
   Widget _buildPreSession(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final now = _now();
+    final dateLabel =
+        '${_weekdayNames[now.weekday - 1]}, ${now.day} ${_monthNames[now.month - 1]}';
+    final initial = _profileName.trim().isEmpty
+        ? null
+        : _profileName.trim().characters.first.toUpperCase();
+    final openSettings =
+        widget.onOpenSettings ?? () => widget.onNavigate?.call('settings');
+
+    return Material(
+      type: MaterialType.canvas,
+      color: c.canvas,
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            PvNavBar.reservedHeight,
+          ),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        dateLabel,
+                        style: text.labelMedium?.copyWith(color: c.muted),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _greetingName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.headlineLarge?.copyWith(color: c.ink),
+                      ),
+                    ],
+                  ),
+                ),
+                PvIconCircle(
+                  icon: Icons.notifications_none_rounded,
+                  semanticLabel: 'Reminders',
+                  onPressed: openSettings,
+                ),
+                const SizedBox(width: 4),
+                _ProfileCircle(
+                  key: const ValueKey('open-settings'),
+                  initial: initial,
+                  onPressed: openSettings,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _buildHero(context),
+            const SizedBox(height: 12),
+            _buildTiles(context),
+            const SizedBox(height: 12),
+            _buildWeekCard(context),
+            const SizedBox(height: 20),
+            PvSectionHeader(
+              title: 'Recent',
+              actionLabel: 'See all',
+              onAction: () => widget.onNavigate?.call(
+                'progress',
+                segment: ProgressSegment.history,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _buildRecent(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHero(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
     final sched = _scheduled;
-    final sets = sched?.exercises.fold<int>(0, (n, e) => n + e.targetSets) ?? 0;
     final hasPlan = sched != null && !sched.day.isRestDay;
     final recovery =
         _activeRoutine != null &&
@@ -893,30 +1120,172 @@ class TodayTabState extends State<TodayTab> {
         (sched == null || sched.day.isRestDay);
     final emptyPlan = _activeRoutine != null && !_planHasDays;
     final startable = hasPlan && sched.exercises.isNotEmpty;
-    final now = _now();
-    final day = const [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ][now.weekday - 1];
-    final month = const [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ][now.month - 1];
+
+    final String title;
+    final String body;
+    if (_sessionActive) {
+      title = _sessionTitle;
+      body = 'Workout in progress · $_elapsedLabel';
+    } else if (recovery) {
+      title = 'Rest day';
+      body = _restDayLine();
+    } else if (emptyPlan) {
+      title = 'Build your training week';
+      body = 'Add your first training or rest day to ${_activeRoutine!.name}.';
+    } else if (hasPlan) {
+      final sets = sched.exercises.fold<int>(0, (n, e) => n + e.targetSets);
+      final seconds = sched.exercises.fold<int>(
+        0,
+        (n, e) => n + e.targetSets * (e.restDefaultS + 40),
+      );
+      final minutes = (seconds / 60).round().clamp(1, 600);
+      body = sched.exercises.isEmpty
+          ? 'No exercises yet. Add some to start.'
+          : '${sched.exercises.length} '
+                '${sched.exercises.length == 1 ? 'exercise' : 'exercises'} · '
+                '$sets ${sets == 1 ? 'set' : 'sets'} · about $minutes min';
+      title = sched.day.name;
+    } else {
+      title = 'No plan yet';
+      body = 'Build a plan or start a custom workout.';
+    }
+
+    String? chip;
+    if (hasPlan && !_sessionActive) {
+      final training = _days.where((d) => !d.isRestDay).toList()
+        ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+      final i = training.indexWhere((d) => d.id == sched.day.id);
+      if (i >= 0) chip = 'Day ${i + 1} of ${training.length}';
+    }
+
+    final Widget primary;
+    if (_sessionActive) {
+      primary = PvPillButton(
+        label: 'Resume workout',
+        icon: Icons.play_arrow_rounded,
+        leadingDisc: true,
+        onPressed: resumeSession,
+      );
+    } else if (startable) {
+      primary = PvPillButton(
+        label: 'Start workout',
+        icon: Icons.play_arrow_rounded,
+        leadingDisc: true,
+        onPressed: _startScheduledSession,
+      );
+    } else if (recovery) {
+      primary = const SizedBox.shrink();
+    } else {
+      primary = PvPillButton(
+        label: emptyPlan
+            ? 'Open plan'
+            : hasPlan
+            ? 'Add exercises'
+            : 'Build a plan',
+        icon: Icons.add_rounded,
+        onPressed: () => widget.onNavigate?.call('workout'),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: PvSunsetGlow(
+              size: Size(220, 160),
+              alignment: Alignment.bottomLeft,
+              offset: Offset(-60, 60),
+            ),
+          ),
+          PvCard(
+            color: c.card.withValues(alpha: .86),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        "Today's workout",
+                        style: text.labelLarge?.copyWith(color: c.muted),
+                      ),
+                    ),
+                    if (chip != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.primarySoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          chip,
+                          style: text.labelMedium?.copyWith(color: c.ink),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  style: text.headlineSmall?.copyWith(color: c.ink),
+                ),
+                const SizedBox(height: 6),
+                Text(body, style: text.bodyMedium?.copyWith(color: c.muted)),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Flexible(child: primary),
+                    const Spacer(),
+                    if (hasPlan || recovery)
+                      PvIconCircle(
+                        icon: Icons.visibility_outlined,
+                        semanticLabel: 'Preview in training',
+                        background: c.primarySoft,
+                        onPressed: () => widget.onNavigate?.call('workout'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const ValueKey('start-custom-workout'),
+                    style: TextButton.styleFrom(foregroundColor: c.ink),
+                    onPressed: _sessionActive
+                        ? resumeSession
+                        : _startCustomSession,
+                    child: const Text('Start a custom workout'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "Recover today. Next: {day} on {weekday}." for a weekday plan.
+  String _restDayLine() {
+    final today = _dateOnly(_now());
+    for (var i = 1; i <= 7; i++) {
+      final date = today.add(Duration(days: i));
+      final next = _plannedOn(date);
+      if (next != null) {
+        return 'Recover today. Next: ${next.name} on '
+            '${_weekdayNames[date.weekday - 1]}.';
+      }
+    }
+    return 'Recover today.';
+  }
+
+  Widget _buildTiles(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final burnedToday = _summary.burnedTodayKcal ?? 0;
     final kcalLeft = BurnService.remainingKcal(
       target: _summary.kcalTarget,
@@ -925,302 +1294,384 @@ class TodayTabState extends State<TodayTab> {
       countBurn: _countBurn,
     );
     final burnLabel = SessionLog.formatKcal(burnedToday);
-    return NvPage(
-      title: 'Today',
-      subtitle: '$day, ${now.day} $month',
-      actions: [
-        NvShapeButton(
-          key: const ValueKey('open-settings'),
-          icon: Icons.settings_outlined,
-          label: 'Settings',
-          onPressed:
-              widget.onOpenSettings ??
-              () => widget.onNavigate?.call('settings'),
+
+    Widget tile({
+      required PvTileTone tone,
+      required IconData icon,
+      required String label,
+      required String value,
+      required String caption,
+      required VoidCallback onTap,
+    }) => PvTile(
+      tone: tone,
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        label: '$label, $value',
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 22),
+            const SizedBox(height: 12),
+            Text(label, style: text.labelLarge),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.headlineSmall,
+            ),
+            if (caption.isNotEmpty)
+              Text(
+                caption,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodySmall,
+              ),
+          ],
         ),
-      ],
-      children: [
-        NvSurface(
-          tone: NvTone.primary,
-          radius: 36,
-          child: Column(
+      ),
+    );
+
+    final weight = tile(
+      tone: PvTileTone.blue,
+      icon: Icons.monitor_weight_outlined,
+      label: 'Weight',
+      value: _summary.weightKg == null
+          ? 'Add one'
+          : DisplayUnits.format(context, _summary.weightKg!),
+      caption: _summary.weightDeltaKg == null || _summary.weightDeltaKg == 0
+          ? ''
+          : '${_summary.weightDeltaKg! > 0 ? '+' : ''}'
+                '${DisplayUnits.format(context, _summary.weightDeltaKg!)}',
+      onTap: () => widget.onNavigate?.call(
+        'progress',
+        segment: ProgressSegment.weight,
+      ),
+    );
+    if (!widget.foodTabEnabled) return weight;
+    final calories = tile(
+      tone: PvTileTone.yellow,
+      icon: Icons.restaurant_rounded,
+      label: 'Calories left',
+      value: kcalLeft == null ? 'Set a target' : '${kcalLeft < 0 ? 0 : kcalLeft}',
+      caption: burnLabel.isEmpty ? '' : '$burnLabel burned',
+      onTap: () => widget.onNavigate?.call('food'),
+    );
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: calories),
+          const SizedBox(width: 12),
+          Expanded(child: weight),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeekCard(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final today = _dateOnly(_now());
+    final start = _weekStart(today);
+    final end = start.add(const Duration(days: 6));
+    final doneDates = _recentSessions.map((s) => s.dateStr).toSet();
+    const letters = ['S', 'S', 'M', 'T', 'W', 'T', 'F'];
+    var done = 0;
+    var planned = 0;
+    final bars = <PvBar>[];
+    final spoken = <String>[];
+    for (var i = 0; i < 7; i++) {
+      final date = start.add(Duration(days: i));
+      final key = ScheduleService.dateKey(date);
+      final isDone = doneDates.contains(key);
+      final plan = _plannedOn(date);
+      final isToday = date == today;
+      if (isDone) done++;
+      if (plan != null) planned++;
+      final name = _weekdayNames[date.weekday - 1];
+      if (isDone) {
+        bars.add(PvBar(label: letters[i], fraction: 1, tooltip: '$name, done'));
+        spoken.add('$name done');
+      } else if (isToday && plan != null) {
+        bars.add(
+          PvBar(
+            label: letters[i],
+            fraction: 1,
+            highlight: true,
+            tooltip: '$name, today',
+          ),
+        );
+        spoken.add('$name today');
+      } else if (plan != null && date.isAfter(today)) {
+        bars.add(
+          PvBar(
+            label: letters[i],
+            fraction: 1,
+            faded: true,
+            tooltip: '$name, planned',
+          ),
+        );
+        spoken.add('$name planned');
+      } else {
+        bars.add(PvBar(label: letters[i], fraction: 0));
+      }
+    }
+    if (planned < done) planned = done;
+    String short(DateTime d) => '${d.day} ${_monthNames[d.month - 1].substring(0, 3)}';
+
+    return PvCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          recovery
-                              ? 'Recovery day'
-                              : emptyPlan
-                              ? 'Build your training week'
-                              : hasPlan
-                              ? sched.day.name
-                              : 'Train on your terms',
-                          style: theme.textTheme.headlineLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          recovery
-                              ? 'No training is planned today. Give yourself time to recover.'
-                              : emptyPlan
-                              ? 'Add your first training or rest day to ${_activeRoutine!.name}.'
-                              : hasPlan
-                              ? '${sched.exercises.length} exercises · $sets sets'
-                              : 'Choose a plan or start a custom workout.',
-                          style: theme.textTheme.bodyLarge,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  NvIconBadge(
-                    icon: hasPlan
-                        ? Icons.fitness_center_rounded
-                        : Icons.self_improvement_rounded,
-                    shape: hasPlan
-                        ? LockoutShape.flower
-                        : LockoutShape.softBurst,
-                    size: 72,
-                    tone: NvTone.surface,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              if (_sessionActive)
-                NvButton(
-                  variant: NvButtonVariant.filled,
-                  label: 'Resume workout',
-                  icon: Icons.play_arrow_rounded,
-                  onPressed: resumeSession,
-                )
-              else if (startable)
-                NvButton(
-                  variant: NvButtonVariant.filled,
-                  label: 'Start workout',
-                  large: true,
-                  icon: Icons.play_arrow_rounded,
-                  onPressed: _startScheduledSession,
-                )
-              else
-                NvButton(
-                  variant: NvButtonVariant.filled,
-                  label: recovery
-                      ? 'View training plan'
-                      : emptyPlan
-                      ? 'Open plan'
-                      : hasPlan
-                      ? 'Add exercises'
-                      : 'Create routine',
-                  icon: Icons.add_rounded,
-                  onPressed: () => widget.onNavigate?.call('workout'),
-                ),
-              const SizedBox(height: 8),
-              NvButton(
-                key: const ValueKey('start-custom-workout'),
-                variant: NvButtonVariant.text,
-                label: 'Start a custom workout',
-                onPressed: _sessionActive ? resumeSession : _startCustomSession,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.foodTabEnabled) ...[
-                Expanded(
-                  child: NvActionCard(
-                    title: 'Log food',
-                    subtitle: kcalLeft == null
-                        ? 'Add your first meal'
-                        : burnLabel.isEmpty
-                        ? '${kcalLeft < 0 ? 0 : kcalLeft} kcal left'
-                        : '${kcalLeft < 0 ? 0 : kcalLeft} kcal left · '
-                              '$burnLabel burned',
-                    icon: Icons.restaurant_rounded,
-                    shape: LockoutShape.bun,
-                    tone: NvTone.secondary,
-                    onPressed: () => widget.onNavigate?.call('food'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
               Expanded(
-                child: NvActionCard(
-                  title: 'Weigh in',
-                  subtitle: _summary.weightKg == null
-                      ? 'Add a measurement'
-                      : DisplayUnits.format(context, _summary.weightKg!),
-                  icon: Icons.monitor_weight_outlined,
-                  shape: LockoutShape.pentagon,
-                  tone: NvTone.tertiary,
-                  onPressed: () => widget.onNavigate?.call(
-                    'progress',
-                    segment: ProgressSegment.weight,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'This week',
+                      style: text.titleMedium?.copyWith(color: c.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$done / $planned workouts',
+                      style: text.bodyMedium?.copyWith(color: c.muted),
+                    ),
+                  ],
                 ),
+              ),
+              Text(
+                '${short(start)} – ${short(end)}',
+                style: text.labelMedium?.copyWith(color: c.success),
               ),
             ],
           ),
-        ),
-        const NvHeading('This week'),
-        NvSurface(
-          child: NvWeekStrip(
-            dates: _recentSessions.map((s) => s.dateStr).toSet(),
+          const SizedBox(height: 16),
+          PvCapsuleBars(
+            bars: bars,
+            semanticLabel:
+                'This week, Saturday to Friday: $done of $planned workouts done'
+                '${spoken.isEmpty ? '' : '. ${spoken.join(', ')}'}',
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecent(BuildContext context) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    if (_recentSessions.isEmpty) {
+      return PvCard(
+        child: Text(
+          'Finished workouts show up here.',
+          style: text.bodyMedium?.copyWith(color: c.muted),
         ),
-        if (_recentSessions.isNotEmpty) ...[
-          const NvHeading('Recent workout'),
-          NvListItem(
-            leading: const NvIconBadge(icon: Icons.fitness_center_rounded),
-            title: _recentSessions.first.dayName,
-            supporting: _recentSessions.first.kcalLabel.isEmpty
-                ? _recentSessions.first.dateStr
-                : '${_recentSessions.first.dateStr} · '
-                      '${_recentSessions.first.kcalLabel} burned',
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => widget.onNavigate?.call(
-              'progress',
-              segment: ProgressSegment.history,
+      );
+    }
+    final s = _recentSessions.first;
+    final date = DateTime.tryParse(s.dateStr);
+    final dateLabel = date == null
+        ? s.dateStr
+        : '${_weekdayNames[date.weekday - 1].substring(0, 3)} ${date.day} '
+              '${_monthNames[date.month - 1].substring(0, 3)}';
+    final parts = [
+      dateLabel,
+      s.durationLabel,
+      if (s.kcalBurned > 0) '${s.kcalBurned.round()} kcal',
+    ];
+    return PvCard(
+      onTap: () => widget.onNavigate?.call(
+        'progress',
+        segment: ProgressSegment.history,
+      ),
+      semanticLabel: '${s.dayName}, ${parts.join(', ')}, done',
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: c.tilePeach,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(Icons.fitness_center_rounded, color: c.onTile),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.dayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall?.copyWith(color: c.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  parts.join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: c.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: c.successSoft,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              'Done',
+              style: text.labelMedium?.copyWith(color: c.success),
             ),
           ),
         ],
-        const NvHeading('Explore'),
-        NvGroupedList(
-          children: [
-            NvListItem(
-              leading: const NvIconBadge(
-                icon: Icons.calendar_month_outlined,
-                shape: LockoutShape.arch,
-              ),
-              title: 'Workout history',
-              supporting: 'Completed sessions and sets',
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => widget.onNavigate?.call(
-                'progress',
-                segment: ProgressSegment.history,
-              ),
-            ),
-            NvListItem(
-              leading: const NvIconBadge(
-                icon: Icons.view_week_outlined,
-                shape: LockoutShape.diamond,
-                tone: NvTone.tertiary,
-              ),
-              title: 'Training plans',
-              supporting: 'Your routines and exercise library',
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => widget.onNavigate?.call('workout'),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 
   // --- ACTIVE SESSION ---
+  //
+  // Workout.dc.html: header with position, elapsed clock and Finish; the
+  // rest card while resting; one card per exercise with its set table.
+
+  /// The first exercise with a set still to do, else the last one.
+  int get _currentExerciseIndex {
+    final i = _liveExercises.indexWhere((e) => e.completedCount < e.sets.length);
+    return i < 0 ? _liveExercises.length - 1 : i;
+  }
 
   Widget _buildActiveSession() {
-    // Sets, not exercises (QA ruling 1). The bar is painted as the last
-    // element of the same card whose 88pt numeral counts sets, and it
-    // carries no label, so it inherits that numeral's denominator in the
-    // reader's head. Per exercise it also sat at exactly 0.0 for the first
-    // third of a workout — least informative when feedback matters most.
-    final setProgress = _sessionTotalSets == 0
-        ? 0.0
-        : _sessionCompletedSets / _sessionTotalSets;
-
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildSessionHeader(setProgress),
-        const SizedBox(height: LockoutTheme.spaceMd),
+        _buildSessionHeader(),
+        if (_restRunning) ...[
+          const SizedBox(height: 12),
+          _buildRestCard(),
+        ],
+        const SizedBox(height: 12),
         Expanded(child: _buildExerciseList()),
       ],
     );
   }
 
-  /// Item 0 is the leg-safety notice, the last item is `Add exercise`, and
-  /// everything between is one exercise card (or the empty-state message
-  /// when there are none) — kept a `ListView.builder` rather than a plain
-  /// `ListView` so a long session does not eagerly build every card and
-  /// every set row up front.
   Widget _buildExerciseList() {
-    final theme = Theme.of(context);
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
     final hasExercises = _liveExercises.isNotEmpty;
     final showInlineAdd = !widget.presentSessionAsRoute;
-    final itemCount =
-        (hasExercises ? _liveExercises.length : 1) + (showInlineAdd ? 2 : 1);
-    final lastIndex = itemCount - 1;
+    final current = _currentExerciseIndex;
+    final upNext = hasExercises
+        ? [
+            for (var i = 0; i < _liveExercises.length; i++)
+              if (i != current && _liveExercises[i].completedCount <
+                  _liveExercises[i].sets.length)
+                i,
+          ]
+        : const <int>[];
 
-    return ListView.builder(
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: LockoutTheme.spaceMd),
-            child: _buildLegSafetyNotice(),
-          );
-        }
-        if (showInlineAdd && index == lastIndex) {
-          return NvButton(
-            variant: NvButtonVariant.outlined,
-            label: 'Add exercise',
-            onPressed: _addExerciseMidSession,
-          );
-        }
-        if (!hasExercises) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: LockoutTheme.spaceLg),
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        _buildLegSafetyNotice(),
+        const SizedBox(height: 12),
+        if (!hasExercises)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
               'No exercises yet. Add one to begin.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
+              style: text.bodyMedium?.copyWith(color: c.muted),
             ),
-          );
-        }
-        return _buildExerciseCard(_liveExercises[index - 1], index - 1);
-      },
+          )
+        else ...[
+          _buildExerciseCard(_liveExercises[current], current),
+          if (upNext.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const PvSectionHeader(title: 'Up next'),
+            const SizedBox(height: 8),
+            for (final i in upNext) _buildExerciseCard(_liveExercises[i], i),
+          ],
+          for (var i = 0; i < _liveExercises.length; i++)
+            if (i != current && !upNext.contains(i))
+              _buildExerciseCard(_liveExercises[i], i),
+        ],
+        if (showInlineAdd)
+          PvPillButton(
+            label: 'Add exercise',
+            icon: Icons.add_rounded,
+            tone: PvPillTone.outline,
+            expand: true,
+            onPressed: _addExerciseMidSession,
+          ),
+      ],
     );
   }
 
-  /// The header leads with one big number — the sets still to go — beside a
-  /// cookie-shaped register marker, then a Duration / Volume row, a Finish
-  /// action, and the set-completion bar. The sets figure is deliberately not
-  /// repeated in the stat row: one big number per screen, stated once —
-  /// which is also why the bar counts sets rather than exercises and is left
-  /// unlabelled, instead of making a second, differently-denominated
-  /// progress claim inside one card. See `_FinishSummarySheet` for what
-  /// tapping Finish opens.
-  Widget _buildSessionHeader(double setProgress) {
-    final theme = Theme.of(context);
+  Widget _buildSessionHeader() {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final n = _liveExercises.length;
+    final position = n == 0
+        ? _sessionTitle
+        : '$_sessionTitle · ${_currentExerciseIndex + 1} of $n';
+    final setProgress = _sessionTotalSets == 0
+        ? 0.0
+        : _sessionCompletedSets / _sessionTotalSets;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             if (widget.presentSessionAsRoute)
-              NvShapeButton(
+              PvIconCircle(
                 key: const ValueKey('minimize-workout'),
                 icon: Icons.keyboard_arrow_down_rounded,
-                label: 'Minimize workout',
+                semanticLabel: 'Minimize workout',
                 onPressed: () => Navigator.of(context).pop(),
               )
             else
-              NvShapeButton(
+              PvIconCircle(
                 icon: Icons.close_rounded,
-                label: 'Leave session',
+                semanticLabel: 'Leave session',
                 onPressed: _leaveSession,
               ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(
-              child: Text(_sessionTitle, style: theme.textTheme.headlineSmall),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    position,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleMedium?.copyWith(color: c.ink),
+                  ),
+                  Semantics(
+                    label: 'Elapsed $_elapsedLabel',
+                    excludeSemantics: true,
+                    child: Text(
+                      _elapsedLabel,
+                      style: text.headlineSmall?.copyWith(
+                        color: c.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             PopupMenuButton<String>(
               tooltip: 'Workout options',
@@ -1234,36 +1685,29 @@ class TodayTabState extends State<TodayTab> {
                 ),
               ],
             ),
+            if (!widget.presentSessionAsRoute)
+              PvPillButton(
+                label: 'Finish',
+                height: 44,
+                onPressed: _confirmFinishSession,
+              ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Text(
-          'Workout in progress · $_elapsedLabel',
-          style: theme.textTheme.bodyLarge,
+          '$_sessionCompletedSets of $_sessionTotalSets sets · ${DisplayUnits.format(context, _sessionVolumeKg, decimals: 0)}',
+          style: text.bodyMedium?.copyWith(color: c.muted),
         ),
-        const SizedBox(height: 12),
-        NvSurface(
-          tone: NvTone.secondary,
-          padding: const EdgeInsets.all(LockoutTheme.cardPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$_sessionCompletedSets of $_sessionTotalSets sets · ${DisplayUnits.format(context, _sessionVolumeKg, decimals: 0)}',
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              NvWavyProgress(value: setProgress),
-            ],
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: setProgress,
+            minHeight: 6,
+            color: c.primary,
+            backgroundColor: c.track,
           ),
         ),
-        const SizedBox(height: 8),
-        if (!widget.presentSessionAsRoute)
-          NvButton(
-            variant: NvButtonVariant.filled,
-            label: 'Finish',
-            onPressed: _confirmFinishSession,
-          ),
       ],
     );
   }
@@ -1360,28 +1804,77 @@ class TodayTabState extends State<TodayTab> {
     if (action == 'discard') await _leaveSession();
   }
 
-  Widget _buildLegSafetyNotice() {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    // An info card rather than a tinted card of its own: section 8 has one
-    // card for advisory content, and the warning is carried by the icon and
-    // the semantics layer's `warning` role rather than by a whole surface.
-    return NvInfoCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildRestCard() {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final progress = _restTotalSeconds <= 0
+        ? 0.0
+        : (_restSeconds / _restTotalSeconds).clamp(0.0, 1.0);
+    final next = _liveExercises
+        .where((e) => e.completedCount < e.sets.length)
+        .firstOrNull;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Stack(
         children: [
-          Icon(
-            Icons.warning_amber,
-            color: LockoutSemantics.of(context).warning,
+          Positioned.fill(child: ColoredBox(color: c.ink)),
+          const Positioned.fill(
+            child: PvSunsetGlow(
+              size: Size(180, 120),
+              alignment: Alignment.bottomRight,
+              offset: Offset(50, 50),
+            ),
           ),
-          const SizedBox(width: LockoutTheme.spaceSm),
-          Expanded(
-            child: Text(
-              'Pain-free movement only. Use moderate load, avoid forcing '
-              'painful reps.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurface,
-              ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                PvRing(
+                  fraction: progress,
+                  size: 64,
+                  stroke: 6,
+                  color: c.warm,
+                  track: c.card.withValues(alpha: .2),
+                  child: Icon(Icons.timer_outlined, color: c.card),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rest · $_restLabel',
+                        style: text.titleLarge?.copyWith(
+                          color: c.card,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      Text(
+                        next == null
+                            ? 'All planned sets complete'
+                            : 'Next: ${next.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                          color: c.card.withValues(alpha: .8),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _RestButton(
+                            label: '+30s',
+                            onPressed: () => _adjustRest(30),
+                          ),
+                          _RestButton(label: 'Skip', onPressed: _skipRest),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1389,74 +1882,136 @@ class TodayTabState extends State<TodayTab> {
     );
   }
 
-  Widget _buildExerciseCard(_LiveExercise ex, int exerciseIndex) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: NvSurface(
-        tone: exerciseIndex == 0 ? NvTone.primary : NvTone.surface,
-        padding: const EdgeInsets.all(LockoutTheme.headingGap),
-        child: Column(
+  Widget _buildLegSafetyNotice() {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: c.tileYellow,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NvIconBadge(
-                    icon: Icons.fitness_center_rounded,
-                    shape: LockoutShape
-                        .values[[11, 8, 14, 6, 9][exerciseIndex % 5]],
-                    tone: NvTone.values[(exerciseIndex + 1) % 3],
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          ex.name,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          ex.lastPerformance.isEmpty
-                              ? 'Target ${ex.targetLabel}'
-                              : 'Last time ${ex.lastPerformance}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
+            Icon(Icons.warning_amber_rounded, color: c.onTile),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Pain-free movement only. Use moderate load, avoid forcing '
+                'painful reps.',
+                style: text.bodyMedium?.copyWith(color: c.onTile),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExerciseCard(_LiveExercise ex, int exerciseIndex) {
+    final c = LockoutColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final target = ex.muscleGroup.isEmpty
+        ? 'Target ${ex.targetLabel}'
+        : '${ex.muscleGroup} · target ${ex.targetLabel}';
+    final header = text.labelSmall?.copyWith(color: c.muted);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PvCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Semantics(
+                  button: true,
+                  label: 'Watch form, ${ex.name}',
+                  excludeSemantics: true,
+                  child: Tooltip(
+                    message: 'Watch form',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => _openVideo(ex),
+                      child: PvExerciseCover(
+                        exerciseName: ex.name,
+                        size: 64,
+                        radius: 18,
+                        showPlay: true,
+                        toneIndex: exerciseIndex,
+                      ),
                     ),
                   ),
-                  NvShapeButton(
-                    icon: Icons.play_arrow_rounded,
-                    label: 'Watch form',
-                    tone: NvTone.secondary,
-                    shape: LockoutShape.arch,
-                    onPressed: () => _openVideo(ex.name, ex.videoUrl),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ex.name,
+                        style: text.titleMedium?.copyWith(color: c.ink),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        target,
+                        style: text.bodySmall?.copyWith(color: c.muted),
+                      ),
+                    ],
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: PvSetRow.setWidth,
+                    child: Text('Set', textAlign: TextAlign.center, style: header),
+                  ),
+                  Expanded(flex: 5, child: Text('Last time', style: header)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      DisplayUnits.unit,
+                      textAlign: TextAlign.center,
+                      style: header,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    flex: 4,
+                    child: Text('Reps', textAlign: TextAlign.center, style: header),
+                  ),
+                  const SizedBox(width: PvSetRow.checkWidth),
                 ],
               ),
             ),
-            for (var i = 0; i < ex.sets.length; i++) ...[
+            for (var i = 0; i < ex.sets.length; i++)
               _buildSetRow(ex, exerciseIndex, i, ex.sets[i]),
-              const SizedBox(height: 4),
-            ],
-            NvButton(
-              variant: NvButtonVariant.text,
-              label: 'Add set',
-              icon: Icons.add_rounded,
-              onPressed: () {
-                final last = ex.sets.lastOrNull;
-                setState(
-                  () => ex.sets.add(
-                    _LiveSet(
-                      weightKg: last?.weightKg ?? 0,
-                      reps: last?.reps ?? 10,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: c.primary),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add set'),
+                onPressed: () {
+                  final last = ex.sets.lastOrNull;
+                  setState(
+                    () => ex.sets.add(
+                      _LiveSet(
+                        weightKg: last?.weightKg ?? 0,
+                        reps: last?.reps ?? 10,
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ],
         ),
@@ -1469,12 +2024,13 @@ class TodayTabState extends State<TodayTab> {
     int exerciseIndex,
     int setIndex,
     _LiveSet set,
-  ) => NvSetRow(
+  ) => PvSetRow(
     key: ObjectKey(set),
     index: setIndex + 1,
     weight: set.weightKg,
     reps: set.reps,
     completed: set.completed,
+    lastTime: ex.lastPerformance,
     completionKey: ValueKey('set-complete-$exerciseIndex-$setIndex'),
     onWeight: (v) {
       if (set.weightKg != v) setState(() => set.weightKg = v);
@@ -1517,100 +2073,17 @@ class TodayTabState extends State<TodayTab> {
     _restEndsAt = null;
   });
 
-  Future<void> _openRestTimer() async {
-    if (_restSheetOpen || !_restRunning || !mounted) return;
-    _restSheetOpen = true;
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-      builder: (ctx) => ValueListenableBuilder<int>(
-        valueListenable: _sessionRevision,
-        builder: (_, revision, child) {
-          final next = _liveExercises
-              .where((e) => e.completedCount < e.sets.length)
-              .firstOrNull;
-          return SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _restRunning ? 'Rest time' : 'Rest complete',
-                    style: Theme.of(ctx).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  const Center(
-                    child: NvIconBadge(
-                      icon: Icons.timer_outlined,
-                      shape: LockoutShape.sunny,
-                      size: 88,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    _restLabel,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(ctx).textTheme.displayLarge,
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    next == null
-                        ? 'All planned sets complete'
-                        : 'Next: ${next.name}',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      NvButton(
-                        variant: NvButtonVariant.tonal,
-                        label: '−15 sec',
-                        onPressed: _restRunning ? () => _adjustRest(-15) : null,
-                      ),
-                      NvButton(
-                        variant: NvButtonVariant.tonal,
-                        label: '+15 sec',
-                        onPressed: _restRunning ? () => _adjustRest(15) : null,
-                      ),
-                      NvButton(
-                        variant: NvButtonVariant.filled,
-                        label: _restRunning ? 'Skip rest' : 'Keep training',
-                        onPressed: () {
-                          _skipRest();
-                          Navigator.of(ctx).pop();
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-    _restSheetOpen = false;
-  }
-
   Widget _workoutActions() {
     final buttons = [
-      NvButton(
-        variant: NvButtonVariant.tonal,
+      PvPillButton(
         label: 'Add exercise',
+        tone: PvPillTone.soft,
+        expand: true,
         onPressed: _addExerciseMidSession,
       ),
-      NvButton(
-        variant: NvButtonVariant.filled,
+      PvPillButton(
         label: _sessionSaving ? 'Saving…' : 'Finish workout',
+        expand: true,
         onPressed: _sessionSaving ? null : _confirmFinishSession,
       ),
     ];
@@ -1627,40 +2100,89 @@ class TodayTabState extends State<TodayTab> {
             ],
           );
   }
+}
 
-  Widget _buildRestBar() {
-    final progress = _restTotalSeconds <= 0
-        ? 0.0
-        : (_restSeconds / _restTotalSeconds).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: NvSurface(
-        tone: NvTone.secondary,
-        padding: const EdgeInsets.all(LockoutTheme.headingGap),
-        onPressed: _openRestTimer,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                const NvIconBadge(
-                  icon: Icons.timer_outlined,
-                  shape: LockoutShape.sunny,
-                  size: 40,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Rest · $_restLabel',
-                    style: Theme.of(context).textTheme.titleLarge,
+/// Small light-on-ink pill inside the rest card.
+class _RestButton extends StatelessWidget {
+  const _RestButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    return Semantics(
+      button: true,
+      label: label == '+30s' ? 'Add 30 seconds' : 'Skip rest',
+      excludeSemantics: true,
+      child: Material(
+        color: c.card.withValues(alpha: .16),
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40, minWidth: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: c.card,
                   ),
                 ),
-                const Icon(Icons.keyboard_arrow_up_rounded),
-              ],
+              ),
             ),
-            const SizedBox(height: 8),
-            NvWavyProgress(value: progress),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The profile button: the first initial on a primary disc, or a person
+/// icon when no name is on record.
+class _ProfileCircle extends StatelessWidget {
+  const _ProfileCircle({super.key, required this.initial, required this.onPressed});
+
+  final String? initial;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = LockoutColors.of(context);
+    return Semantics(
+      button: true,
+      label: 'Profile and settings',
+      excludeSemantics: true,
+      child: Tooltip(
+        message: 'Settings',
+        child: InkResponse(
+          onTap: onPressed,
+          radius: 24,
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: initial == null
+                    ? Icon(Icons.person_rounded, color: c.onPrimary)
+                    : Text(
+                        initial!,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: c.onPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
+            ),
+          ),
         ),
       ),
     );

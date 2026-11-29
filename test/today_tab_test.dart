@@ -5,7 +5,6 @@ import 'package:lockout/models/models.dart';
 import 'package:lockout/screens/today_tab.dart';
 import 'package:lockout/services/database_service.dart';
 import 'package:lockout/services/schedule_service.dart';
-import 'package:lockout/widgets/house/nv_wavy_progress.dart';
 import 'overhaul_test_support.dart';
 import 'test_helpers.dart';
 
@@ -96,8 +95,8 @@ void main() {
   );
   testWidgets('hidden nutrition removes its daily action', (t) async {
     await pumpPage(t, TodayTab(foodTabEnabled: false));
-    expect(find.text('Log food'), findsNothing);
-    expect(find.text('Weigh in'), findsOneWidget);
+    expect(find.text('Calories left'), findsNothing);
+    expect(find.text('Weight'), findsOneWidget);
   });
   testWidgets('completed sets and real volume drive progress', (t) async {
     await seedActiveWeekdayRoutineForToday(targetWeightKg: 60);
@@ -107,7 +106,11 @@ void main() {
     await settle(t, maxPumps: 4);
     expect(find.text('1 of 2 sets · 480 kg'), findsOneWidget);
     expect(
-      t.widget<NvWavyProgress>(find.byType(NvWavyProgress).first).value,
+      t
+          .widget<LinearProgressIndicator>(
+            find.byType(LinearProgressIndicator).first,
+          )
+          .value,
       0.5,
     );
   });
@@ -133,7 +136,7 @@ void main() {
     await start(t, clock: () => now);
     now = now.add(const Duration(minutes: 9, seconds: 12));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Workout in progress · 09:12'), findsOneWidget);
+    expect(find.text('09:12'), findsOneWidget);
   });
   testWidgets('rest adjustments move the deadline and skip clears it', (
     t,
@@ -142,17 +145,10 @@ void main() {
     await start(t);
     await t.tap(find.byKey(const ValueKey('set-complete-0-0')));
     await t.pump();
-    await t.tap(find.text('Rest · 01:30'));
-    await settle(t, maxPumps: 4);
-    await t.tap(find.text('+15 sec'));
+    await t.tap(find.text('+30s'));
     await t.pump();
-    await t.pump();
-    expect(find.text('01:45'), findsOneWidget);
-    await t.tap(find.text('−15 sec'));
-    await t.pump();
-    await t.pump();
-    expect(find.text('01:30'), findsOneWidget);
-    await t.tap(find.text('Skip rest'));
+    expect(find.text('Rest · 02:00'), findsOneWidget);
+    await t.tap(find.text('Skip'));
     await settle(t, maxPumps: 4);
     expect(find.textContaining('Rest ·'), findsNothing);
   });
@@ -161,22 +157,22 @@ void main() {
   ) async {
     await pumpPage(t, TodayTab());
     await press(t, 'Start a custom workout');
-    await t.tap(find.byTooltip('Leave session'));
+    await t.tap(find.bySemanticsLabel('Leave session'));
     await settle(t);
     expect(await DatabaseService.instance.getSessionLogs(), isEmpty);
-    expect(find.text('Train on your terms'), findsOneWidget);
+    expect(find.text('No plan yet'), findsOneWidget);
   });
   testWidgets('discard asks before losing completed work', (t) async {
     await seedActiveWeekdayRoutineForToday();
     await start(t);
     await t.tap(find.byKey(const ValueKey('set-complete-0-0')));
     await t.pump();
-    await t.tap(find.byTooltip('Leave session'));
+    await t.tap(find.bySemanticsLabel('Leave session'));
     await settle(t, maxPumps: 5);
     expect(find.text('Discard session?'), findsOneWidget);
     await press(t, 'Keep going');
     expect(find.text('Finish'), findsOneWidget);
-    await t.tap(find.byTooltip('Leave session'));
+    await t.tap(find.bySemanticsLabel('Leave session'));
     await settle(t, maxPumps: 5);
     await press(t, 'Discard');
     expect(await DatabaseService.instance.getSessionLogs(), isEmpty);

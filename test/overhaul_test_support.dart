@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:lockout/services/database_service.dart';
+import 'package:lockout/services/schedule_service.dart';
 import 'package:lockout/widgets/house/nv_expressive.dart';
 import 'test_helpers.dart';
 
@@ -123,4 +124,102 @@ Future<void> seedCompletedSession({required String routineId}) async {
       'is_completed': 1,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
+}
+
+/// Writes the 'profile_name' setting Today greets with.
+Future<void> seedProfileName(String name) =>
+    DatabaseService.instance.saveSetting('profile_name', name);
+
+/// Seeds an active weekday plan 'today-plan' whose day for today's weekday
+/// is [name] with [exercises] exercises sharing [sets] sets. Returns its id.
+Future<String> seedWeekdayPlanWithToday(
+  String name, {
+  int exercises = 1,
+  int sets = 1,
+}) async {
+  await clearAllRoutines();
+  final d = await DatabaseService.instance.database;
+  await d.insert('routines', {
+    'id': 'today-plan',
+    'name': 'Today plan',
+    'scheduling_mode': 'WEEKDAY',
+    'is_active': 1,
+    'created_at': DateTime(2026, 11, 1).toIso8601String(),
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
+  await d.insert('training_days', {
+    'id': 'today-d0',
+    'routine_id': 'today-plan',
+    'name': name,
+    'tag': ScheduleService.weekdayCode(DateTime.now()),
+    'order_index': 0,
+    'focus': '',
+    'note': '',
+    'is_rest_day': 0,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
+  for (var i = 0; i < exercises; i++) {
+    final share = sets ~/ exercises + (i < sets % exercises ? 1 : 0);
+    await d.insert('exercises', {
+      'id': 'today-e$i',
+      'day_id': 'today-d0',
+      'name': 'Exercise ${i + 1}',
+      'target_sets': share < 1 ? 1 : share,
+      'target_reps_min': 8,
+      'target_reps_max': 12,
+      'target_weight_kg': 0.0,
+      'rest_default_s': 60,
+      'note': '',
+      'video_url': '',
+      'muscle_group': 'Chest',
+      'order_index': i,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+  await DatabaseService.instance.saveSetting('active_routine_id', 'today-plan');
+  return 'today-plan';
+}
+
+/// Seeds an active weekday plan with a training day tomorrow and nothing
+/// planned today.
+Future<void> seedWeekdayPlanWithRestToday() async {
+  await clearAllRoutines();
+  final d = await DatabaseService.instance.database;
+  await d.insert('routines', {
+    'id': 'rest-plan',
+    'name': 'Rest plan',
+    'scheduling_mode': 'WEEKDAY',
+    'is_active': 1,
+    'created_at': DateTime(2026, 11, 1).toIso8601String(),
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
+  await d.insert('training_days', {
+    'id': 'rest-d0',
+    'routine_id': 'rest-plan',
+    'name': 'Legs',
+    'tag': ScheduleService.weekdayCode(
+      DateTime.now().add(const Duration(days: 1)),
+    ),
+    'order_index': 0,
+    'focus': '',
+    'note': '',
+    'is_rest_day': 0,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
+  await DatabaseService.instance.saveSetting('active_routine_id', 'rest-plan');
+}
+
+/// Pumps [page] at 360x800 with 1.5x text, the size where labels clip.
+Future<void> pumpAtNarrowLargeText(WidgetTester t, Widget page) async {
+  await t.binding.setSurfaceSize(const Size(360, 800));
+  addTearDown(() => t.binding.setSurfaceSize(null));
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lockoutTestTheme(),
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.5),
+          ),
+          child: Scaffold(body: page),
+        ),
+      ),
+    ),
+  );
+  await settle(t);
 }

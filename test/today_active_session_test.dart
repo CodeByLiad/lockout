@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lockout/widgets/house/nv_set_row.dart';
+import 'package:lockout/widgets/pv/pv.dart';
 import 'overhaul_test_support.dart';
 
 void main() {
@@ -12,7 +12,7 @@ void main() {
       await pumpPage(
         t,
         Scaffold(
-          body: NvSetRow(
+          body: PvSetRow(
             index: 1,
             weight: 60,
             reps: 8,

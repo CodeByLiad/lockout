@@ -1,36 +1,42 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lockout/screens/today_tab.dart';
-import 'package:lockout/widgets/house/nv_expressive.dart';
+import 'package:lockout/widgets/pv/pv.dart';
 import 'overhaul_test_support.dart';
 
 void main() {
   useTestDatabase();
-  testWidgets(
-    'daily actions use distinct expressive shapes and the chosen containers',
-    (t) async {
-      await pumpPage(t, TodayTab());
-      final actions = t
-          .widgetList<NvActionCard>(find.byType(NvActionCard))
-          .toList();
-      expect(
-        actions.map((a) => a.title),
-        containsAll(['Log food', 'Weigh in']),
-      );
-      expect(actions.map((a) => a.shape).toSet().length, actions.length);
-      expect(actions.map((a) => a.tone).toSet().length, greaterThan(1));
-    },
-  );
+  testWidgets('daily tiles use distinct tones', (t) async {
+    await pumpPage(t, TodayTab());
+    final tiles = t.widgetList<PvTile>(find.byType(PvTile)).toList();
+    expect(tiles, hasLength(2));
+    expect(tiles.map((x) => x.tone).toSet().length, 2);
+    expect(find.text('Calories left'), findsOneWidget);
+    expect(find.text('Weight'), findsOneWidget);
+  });
   testWidgets('daily actions route to the intended tasks', (t) async {
     String? destination;
     await pumpPage(
       t,
       TodayTab(onNavigate: (id, {segment}) => destination = id),
     );
-    await press(t, 'Log food');
+    await press(t, 'Calories left');
     expect(destination, 'food');
-    await press(t, 'Weigh in');
+    destination = null;
+    await press(t, 'Weight');
     expect(destination, 'progress');
-    await press(t, 'Training plans');
+    destination = null;
+    await press(t, 'See all');
+    expect(destination, 'progress');
+  });
+  testWidgets('with no plan, Build a plan opens Training', (t) async {
+    await clearAllRoutines();
+    String? destination;
+    await pumpPage(
+      t,
+      TodayTab(onNavigate: (id, {segment}) => destination = id),
+    );
+    expect(find.text('No plan yet'), findsOneWidget);
+    await press(t, 'Build a plan');
     expect(destination, 'workout');
   });
 }
