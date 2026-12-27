@@ -1,0 +1,7 @@
+<!doctype html><html><body style="margin:0;background:transparent"><canvas id="c" style="width:480px;height:480px;display:block"></canvas>
+<script type="module">
+import { ExercisePlayer } from './src/player/index.ts'
+const p = new ExercisePlayer(document.getElementById('c'), { data: './', accent: 0xff5a4e })
+window.p = p
+window.ready = true
+</script></body></html>

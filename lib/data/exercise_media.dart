@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'exercise_library.dart';
+import 'exercise_animation_generated.dart';
 import 'exercise_media_generated.dart';
 
 /// Body regions the muscle map can highlight. Names match the polygon keys in
@@ -33,6 +34,7 @@ class ExerciseMediaInfo {
   const ExerciseMediaInfo({
     this.startAsset,
     this.endAsset,
+    this.animationAsset,
     required this.primary,
     this.secondary = const {},
     this.steps = const [],
@@ -43,6 +45,9 @@ class ExerciseMediaInfo {
 
   /// End-pose drawing; null when there is no drawing.
   final String? endAsset;
+
+  /// Looping 3D demonstration (animated WebP); null when there is none.
+  final String? animationAsset;
   final Set<MuscleRegion> primary;
   final Set<MuscleRegion> secondary;
   final List<String> steps;
@@ -141,6 +146,11 @@ class ExerciseMedia {
     for (final e in everkineticIdByName.entries) e.key.toLowerCase(): e.value,
   };
 
+  static final Map<String, String> _animationByLower = {
+    for (final e in kAnimationIdByName.entries)
+      e.key.toLowerCase(): 'assets/exercises/3d/${e.value}.webp',
+  };
+
   static final Map<String, MuscleRegion> _regionByName = {
     for (final r in MuscleRegion.values) r.name: r,
   };
@@ -174,6 +184,7 @@ class ExerciseMedia {
     return ExerciseMediaInfo(
       startAsset: drawn ? 'assets/exercises/$id-start.png' : null,
       endAsset: drawn ? 'assets/exercises/$id-end.png' : null,
+      animationAsset: _animationByLower[key],
       primary: Set.unmodifiable(primary),
       secondary: Set.unmodifiable(secondary),
       steps: steps,

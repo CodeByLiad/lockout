@@ -1426,7 +1426,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                           const SizedBox(height: 16),
                           Text(
                             'Lockout',
-                            style: _s(14, FontWeight.w800, color: c.primary),
+                            style: _s(14, FontWeight.w800, color: c.ink),
                           ),
                           const SizedBox(height: 8),
                           Semantics(
@@ -1443,8 +1443,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                             'Your plan, your sets and your food — on this phone only. No account, works offline.',
                             style: _s(
                               15,
-                              FontWeight.w500,
-                              color: c.muted,
+                              FontWeight.w600,
+                              color: c.ink,
                               h: 1.5,
                             ),
                           ),

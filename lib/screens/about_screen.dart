@@ -70,6 +70,10 @@ class AboutScreen extends StatelessWidget {
             supporting: 'Exercise start and end pose drawings.',
           ),
           NvListItem(
+            title: '3D animations: TalktoFit 3D Exercises, MIT',
+            supporting: 'Looping exercise demonstrations in the player.',
+          ),
+          NvListItem(
             title: 'Muscle map: react-body-highlighter, MIT',
             supporting: 'Body outlines for the worked-muscle map.',
           ),

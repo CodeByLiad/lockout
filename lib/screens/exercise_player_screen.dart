@@ -89,7 +89,7 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
   }
 
   void _syncTimer() {
-    final shouldRun = _media.hasDrawing && _playing && !_reduced;
+    final shouldRun = _media.hasDrawing && !_hasAnimation && _playing && !_reduced;
     if (shouldRun && _timer == null) {
       _timer = Timer.periodic(_frame, (_) {
         if (mounted) setState(() => _showEnd = !_showEnd);
@@ -99,6 +99,9 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
       _timer = null;
     }
   }
+
+  /// True when the looping 3D clip is shown instead of the two drawings.
+  bool get _hasAnimation => _media.animationAsset != null && !_reduced;
 
   void _togglePlay() {
     setState(() => _playing = !_playing);
@@ -198,7 +201,9 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
             const SizedBox(height: 14),
             Text(
               [
-                if (_media.hasDrawing)
+                if (_hasAnimation)
+                  '3D animation: TalktoFit 3D Exercises, MIT',
+                if (_media.hasDrawing && !_hasAnimation)
                   'Illustrations: Everkinetic, CC BY-SA 4.0',
                 'Muscle map: react-body-highlighter, MIT',
               ].join(' · '),
@@ -228,7 +233,24 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     );
 
     final Widget art;
-    if (!hasDrawing) {
+    if (_hasAnimation) {
+      // The clip is an animated WebP; pausing the ticker freezes it.
+      art = Semantics(
+        container: true,
+        image: true,
+        label: '3D demonstration of ${widget.exerciseName}',
+        child: TickerMode(
+          enabled: _playing,
+          child: Image.asset(
+            _media.animationAsset!,
+            key: const Key('player-animation'),
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
+      );
+    } else if (!hasDrawing) {
       art = Center(
         child: PvMuscleMap(
           colors: LockoutColors.light,
@@ -273,7 +295,7 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
       );
     }
 
-    final animated = hasDrawing && !_reduced;
+    final animated = _hasAnimation || (hasDrawing && !_reduced);
     return DecoratedBox(
       // Player.dc.html media card: radius 30, lilac, the card shadow.
       decoration: BoxDecoration(
@@ -312,10 +334,10 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                   ),
                 ),
                 Positioned(
-                  left: 30,
-                  right: 30,
-                  top: 18,
-                  bottom: 70,
+                  left: _hasAnimation ? 8 : 30,
+                  right: _hasAnimation ? 8 : 30,
+                  top: _hasAnimation ? 8 : 18,
+                  bottom: _hasAnimation ? 64 : 70,
                   child: art,
                 ),
                 Positioned(
@@ -354,7 +376,7 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
                             ),
                         ],
                       ),
-                      if (animated) ...[
+                      if (animated && !_hasAnimation) ...[
                         const SizedBox(height: 8),
                         Row(
                           children: [
