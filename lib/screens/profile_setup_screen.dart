@@ -834,8 +834,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       decoration: BoxDecoration(
                         color: options[i].$1 == selected
-                            ? c.ink
-                            : c.ink.withValues(alpha: 0),
+                            ? c.primary
+                            : c.primary.withValues(alpha: 0),
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: Text(
@@ -845,7 +845,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         style: _s(
                           14,
                           FontWeight.w800,
-                          color: options[i].$1 == selected ? c.card : c.muted,
+                          color: options[i].$1 == selected ? c.onPrimary : c.muted,
                         ),
                       ),
                     ),

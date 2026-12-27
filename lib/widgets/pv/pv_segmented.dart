@@ -65,7 +65,7 @@ class PvSegmented<T> extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
                           color: value == selected
-                              ? c.ink
+                              ? c.primary
                               : c.card.withValues(alpha: 0),
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -76,7 +76,7 @@ class PvSegmented<T> extends StatelessWidget {
                           style: text.labelLarge!.copyWith(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: value == selected ? c.card : c.muted,
+                            color: value == selected ? c.onPrimary : c.muted,
                           ),
                         ),
                       ),

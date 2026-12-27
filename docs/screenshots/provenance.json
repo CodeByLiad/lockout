@@ -1,5 +1,5 @@
 {
-  "kind": "Actual installed Android app captures of v1.7.2 (release APK), not generated mockups",
+  "kind": "Actual installed Android app captures of v1.7.3 (release APK), not generated mockups",
   "transformation": "Exact pixel crop only: Android status bar and system navigation bar removed, app navigation kept. No retouching.",
   "devices": {
     "emulator": {

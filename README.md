@@ -13,7 +13,7 @@ No account, ads, analytics or server.
 
 ## Screenshots
 
-Real captures of v1.7.2 from a fresh install on the Android emulator. Android's status bar and system
+Real captures of v1.7.3 from a fresh install on the Android emulator. Android's status bar and system
 navigation bar are cropped out; the app's own floating navigation stays.
 These are screenshots of the running app, not design mockups.
 
@@ -32,6 +32,16 @@ These are screenshots of the running app, not design mockups.
 | Today in dark mode | Training in dark mode |
 |:---:|:---:|
 | <img src="docs/screenshots/today-dark.png" width="200" alt="Today in the dark theme"> | <img src="docs/screenshots/training-dark.png" width="200" alt="Training in the dark theme"> |
+
+## What's new in v1.7.3
+
+- **One accent everywhere.** Save plan, New plan, selected chips and segmented
+  controls, the add-food buttons, the player's play button and the Workout saved
+  screen all use the periwinkle accent instead of near-black or green.
+- **Cleaner Training card.** The active-plan card no longer has a shadow.
+- **Readable targets.** Workout targets read "4 × 8–10" instead of "4 × 4x8-10".
+- **Typing a weight replaces it.** Tapping the kg or reps field selects the
+  value, so you no longer end up with "045".
 
 ## What's new in v1.7.2
 
@@ -237,7 +247,7 @@ flutter test --concurrency=1
 flutter analyze
 ```
 
-v1.7.2 passed **996 tests**, including launcher masks, backup round trips, migrations,
+v1.7.3 passed **997 tests**, including launcher masks, backup round trips, migrations,
 storage, units, theme persistence, contrast, navigation and new screen flows.
 Analysis has no errors or warnings; two pre-existing test information notices
 remain. Release-version checks also run before publication.

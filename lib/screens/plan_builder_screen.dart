@@ -714,7 +714,7 @@ class _Chip extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final shape = StadiumBorder(
       side: BorderSide(
-        color: selected ? c.ink : c.primary.withValues(alpha: 0.25),
+        color: selected ? c.primary : c.primary.withValues(alpha: 0.25),
         width: 1.5,
       ),
     );
@@ -728,7 +728,7 @@ class _Chip extends StatelessWidget {
           height: 48,
           child: Center(
             child: Material(
-              color: selected ? c.ink : c.card.withValues(alpha: 0),
+              color: selected ? c.primary : c.card.withValues(alpha: 0),
               shape: shape,
               child: InkWell(
                 customBorder: shape,
@@ -743,7 +743,7 @@ class _Chip extends StatelessWidget {
                     style: text.labelMedium!.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: selected ? c.card : c.ink,
+                      color: selected ? c.onPrimary : c.ink,
                     ),
                   ),
                 ),
@@ -988,7 +988,7 @@ class _SaveButton extends StatelessWidget {
         child: Opacity(
           opacity: enabled ? 1 : 0.4,
           child: Material(
-            color: c.ink,
+            color: c.primary,
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -1004,7 +1004,7 @@ class _SaveButton extends StatelessWidget {
                     style: text.labelLarge!.copyWith(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: c.card,
+                      color: c.onPrimary,
                     ),
                   ),
                 ),

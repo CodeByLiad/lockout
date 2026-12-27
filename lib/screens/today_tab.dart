@@ -61,6 +61,10 @@ class _LiveExercise {
     this.repsMax = 0,
   });
 
+  /// "4x8-10" shown as "4 × 8–10".
+  String get prettyTarget =>
+      targetLabel.replaceFirst('x', ' × ').replaceAll('-', '–');
+
   int get completedCount => sets.where((s) => s.completed).length;
 
   double get volumeKg => sets
@@ -782,13 +786,13 @@ class TodayTabState extends State<TodayTab> {
                           width: 112,
                           height: 112,
                           decoration: BoxDecoration(
-                            color: c.success,
+                            color: c.primary,
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             Icons.check_rounded,
                             size: 56,
-                            color: c.card,
+                            color: c.onPrimary,
                           ),
                         ),
                       ),
@@ -2145,8 +2149,8 @@ class TodayTabState extends State<TodayTab> {
     final c = LockoutColors.of(context);
     final text = Theme.of(context).textTheme;
     final target = ex.muscleGroup.isEmpty
-        ? 'Target ${ex.targetLabel}'
-        : '${ex.muscleGroup} · target ${ex.targetLabel}';
+        ? 'Target ${ex.prettyTarget}'
+        : '${ex.muscleGroup} · target ${ex.prettyTarget}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: PvCard(
@@ -2258,7 +2262,7 @@ class TodayTabState extends State<TodayTab> {
       child: PvCard(
         radius: 22,
         padding: const EdgeInsets.all(10),
-        semanticLabel: '${ex.name}, ${ex.sets.length} × ${ex.targetLabel}',
+        semanticLabel: '${ex.name}, ${ex.prettyTarget}',
         onTap: () => setState(() => _openUpNext.add(exerciseIndex)),
         child: Row(
           children: [
@@ -2285,7 +2289,7 @@ class TodayTabState extends State<TodayTab> {
                     ),
                   ),
                   Text(
-                    '${ex.sets.length} × ${ex.targetLabel}',
+                    ex.prettyTarget,
                     style: text.bodySmall?.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

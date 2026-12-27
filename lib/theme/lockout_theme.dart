@@ -295,7 +295,7 @@ class LockoutTheme {
       onSecondaryContainer: c.onTile,
       tertiary: c.success,
       onTertiary: c.onPrimary,
-      tertiaryContainer: c.successSoft,
+      tertiaryContainer: c.primarySoft,
       onTertiaryContainer: c.ink,
       error: error,
       onError: brightness == Brightness.light

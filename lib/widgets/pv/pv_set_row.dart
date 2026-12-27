@@ -294,6 +294,11 @@ class _SetInputState extends State<_SetInput> {
   }
 
   void _refresh() {
+    // Select the whole value on focus so typing replaces it (no "045").
+    if (_focus.hasFocus) {
+      final c = widget.controller;
+      c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length);
+    }
     if (mounted) setState(() {});
   }
 

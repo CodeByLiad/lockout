@@ -558,13 +558,6 @@ class RoutinesTabState extends State<RoutinesTab> {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: c.primary.withValues(alpha: 0.35),
-            blurRadius: 30,
-            offset: const Offset(0, 14),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
@@ -1008,7 +1001,7 @@ class _NewPlanPill extends StatelessWidget {
         height: 48,
         child: Center(
           child: Material(
-            color: c.ink,
+            color: c.primary,
             shape: const StadiumBorder(),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -1019,14 +1012,14 @@ class _NewPlanPill extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.add_rounded, size: 18, color: c.card),
+                    Icon(Icons.add_rounded, size: 18, color: c.onPrimary),
                     const SizedBox(width: 6),
                     Text(
                       'New plan',
                       style: text.labelLarge!.copyWith(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: c.card,
+                        color: c.onPrimary,
                       ),
                     ),
                   ],
