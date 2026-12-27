@@ -1041,11 +1041,11 @@ class TodayTabState extends State<TodayTab> {
     final now = _now();
     final dateLabel =
         '${_weekdayNames[now.weekday - 1]}, ${now.day} ${_monthNames[now.month - 1]}';
+    final openSettings =
+        widget.onOpenSettings ?? () => widget.onNavigate?.call('settings');
     final initial = _profileName.trim().isEmpty
         ? null
         : _profileName.trim().characters.first.toUpperCase();
-    final openSettings =
-        widget.onOpenSettings ?? () => widget.onNavigate?.call('settings');
 
     return Material(
       type: MaterialType.canvas,
@@ -1101,7 +1101,7 @@ class TodayTabState extends State<TodayTab> {
                   child: PvIconCircle(
                     icon: Icons.notifications_none_rounded,
                     semanticLabel: 'Reminders',
-                    onPressed: openSettings,
+                    onPressed: () => widget.onNavigate?.call('reminders'),
                   ),
                 ),
                 const SizedBox(width: 2),

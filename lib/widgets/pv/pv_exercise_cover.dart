@@ -4,8 +4,8 @@ import '../../data/exercise_media.dart';
 import '../../theme/lockout_colors.dart';
 import 'pv_muscle_map.dart';
 
-/// Square exercise thumbnail: the Everkinetic start-pose drawing on a pastel
-/// tile, or the muscle map when there is no drawing.
+/// Square exercise thumbnail: the first frame of the 3D clip when there is
+/// one, else the Everkinetic start-pose drawing, else the muscle map.
 ///
 /// Drawings are black line art, so the tile always uses the light-theme
 /// pastel, even in dark theme. Excluded from semantics: the row that holds
@@ -37,7 +37,19 @@ class PvExerciseCover extends StatelessWidget {
     ][toneIndex.abs() % 4];
     final media = ExerciseMedia.forName(exerciseName);
 
-    final Widget art = media.hasDrawing
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final Widget art = media.animationAsset != null
+        // The 3D clip's first frame: TickerMode stops the animated WebP.
+        ? TickerMode(
+            enabled: false,
+            child: Image.asset(
+              media.animationAsset!,
+              fit: BoxFit.cover,
+              cacheWidth: (size * dpr).round(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          )
+        : media.hasDrawing
         ? Padding(
             padding: EdgeInsets.all(size * .06),
             child: Image.asset(

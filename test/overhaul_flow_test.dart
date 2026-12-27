@@ -23,6 +23,16 @@ void main() {
   Widget host(Widget child) =>
       MaterialApp(theme: ThemeController.instance.lightTheme, home: child);
 
+  testWidgets('Today bell opens Reminders, not the settings hub', (tester) async {
+    await tester.pumpWidget(host(MainScreen()));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Reminders').first);
+    await settle(tester);
+    expect(find.text('Reminders'), findsWidgets);
+    expect(find.text('Theme'), findsNothing);
+    expect(find.text('Profile & goals'), findsNothing);
+  });
+
   testWidgets(
     'approved shell has four task destinations and focused settings',
     (tester) async {

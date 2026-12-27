@@ -82,8 +82,12 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void _go(String id, {ProgressSegment? segment}) {
-    if (id == 'settings' || id == 'profile') {
+    if (id == 'settings') {
       _openSettings();
+      return;
+    }
+    if (id == 'reminders') {
+      _openReminders();
       return;
     }
     if (id == 'food' && !_foodEnabled) return;
@@ -103,6 +107,19 @@ class _MainScreenState extends State<MainScreen> {
         builder: (_) => SettingsHub(
           onSettingsUpdated: _loadSettings,
           workoutActive: _workoutActive,
+        ),
+      ),
+    );
+    if (mounted) await _loadSettings();
+  }
+
+  Future<void> _openReminders() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsBody(
+          onSettingsUpdated: _loadSettings,
+          section: 'reminders',
+          restoreAllowed: !_workoutActive,
         ),
       ),
     );

@@ -15,7 +15,7 @@ void main() {
     final t = LockoutTheme.build(Brightness.light);
     final c = t.extension<LockoutColors>()!;
     expect(t.brightness, Brightness.light);
-    expect(c.canvas, const Color(0xFFF4F5FA));
+    expect(c.canvas, const Color(0xFFE9ECF6));
     expect(c.primary, const Color(0xFF4664D6));
     expect(t.scaffoldBackgroundColor, c.canvas);
     expect(t.textTheme.bodyMedium!.fontFamily, LockoutTheme.fontFamily);

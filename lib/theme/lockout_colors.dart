@@ -32,29 +32,29 @@ class LockoutColors extends ThemeExtension<LockoutColors> {
   /// pastel hues and are kept as names so call sites need no change. `warm`
   /// and `glow*` follow the accent for the same reason.
   static const light = LockoutColors(
-    canvas: Color(0xFFF4F5FA), card: Color(0xFFFFFFFF), ink: Color(0xFF161A33),
+    canvas: Color(0xFFE9ECF6), card: Color(0xFFFFFFFF), ink: Color(0xFF161A33),
     muted: Color(0xFF565C80), primary: Color(0xFF4664D6), onPrimary: Color(0xFFFFFFFF),
     primarySoft: Color(0xFFE3E9FC), track: Color(0xFFE8EBF3),
-    tileYellow: Color(0xFFEEF0F7), tilePeach: Color(0xFFEEF0F7),
-    tileBlue: Color(0xFFEEF0F7), tileLilac: Color(0xFFEEF0F7), onTile: Color(0xFF161A33),
+    tileYellow: Color(0xFFDDE2F3), tilePeach: Color(0xFFDDE2F3),
+    tileBlue: Color(0xFFDDE2F3), tileLilac: Color(0xFFDDE2F3), onTile: Color(0xFF161A33),
     warm: Color(0xFF4664D6), success: Color(0xFF1E7A4C), successSoft: Color(0xFFD6F2E2),
     glowStart: Color(0xFF4664D6), glowMid: Color(0xFF4664D6), glowEnd: Color(0xFF4664D6),
     coverTile: Color(0xFFEEF0F7),
     shadow: [],
-    hairline: Color(0x1F161A33),
+    hairline: Color(0x33161A33),
   );
 
   static const dark = LockoutColors(
-    canvas: Color(0xFF0A0B10), card: Color(0xFF12141B), ink: Color(0xFFEEF0FF),
+    canvas: Color(0xFF0A0B10), card: Color(0xFF181B25), ink: Color(0xFFEEF0FF),
     muted: Color(0xFFA3A9D1), primary: Color(0xFF8EA6FF), onPrimary: Color(0xFF0A0B10),
     primarySoft: Color(0xFF232A4D), track: Color(0xFF232632),
-    tileYellow: Color(0xFF1A1D26), tilePeach: Color(0xFF1A1D26),
-    tileBlue: Color(0xFF1A1D26), tileLilac: Color(0xFF1A1D26), onTile: Color(0xFFEEF0FF),
+    tileYellow: Color(0xFF222633), tilePeach: Color(0xFF222633),
+    tileBlue: Color(0xFF222633), tileLilac: Color(0xFF222633), onTile: Color(0xFFEEF0FF),
     warm: Color(0xFF8EA6FF), success: Color(0xFF7ED3A4), successSoft: Color(0xFF163D2B),
     glowStart: Color(0xFF8EA6FF), glowMid: Color(0xFF8EA6FF), glowEnd: Color(0xFF8EA6FF),
     coverTile: Color(0xFFEEF0F7),
     shadow: [],
-    hairline: Color(0x14FFFFFF),
+    hairline: Color(0x29FFFFFF),
   );
 
   static LockoutColors of(BuildContext context) =>

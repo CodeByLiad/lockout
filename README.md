@@ -13,8 +13,7 @@ No account, ads, analytics or server.
 
 ## Screenshots
 
-Real captures of v1.6.0 on a Pixel 10 Pro, plus a fresh install on the Android
-emulator for the first-launch screens. Android's status bar and system
+Real captures of v1.7.2 from a fresh install on the Android emulator. Android's status bar and system
 navigation bar are cropped out; the app's own floating navigation stays.
 These are screenshots of the running app, not design mockups.
 
@@ -33,6 +32,18 @@ These are screenshots of the running app, not design mockups.
 | Today in dark mode | Training in dark mode |
 |:---:|:---:|
 | <img src="docs/screenshots/today-dark.png" width="200" alt="Today in the dark theme"> | <img src="docs/screenshots/training-dark.png" width="200" alt="Training in the dark theme"> |
+
+## What's new in v1.7.2
+
+- **Reminders bell opens Reminders.** On Today, the bell no longer opens the
+  settings hub; it goes straight to the reminder settings. The profile circle
+  still opens Settings.
+- **3D thumbnails.** Exercise covers in Training, the plan builder and the live
+  workout show the first frame of the 3D demo, matching the player.
+- **Cards stand out.** Cards and tiles have clearer outlines, a darker light
+  background and lighter dark-mode surfaces, so they separate from the page.
+- **Calmer palette.** One periwinkle accent on neutral surfaces, no glows, and
+  no clipped labels at large text sizes.
 
 ## What's new in v1.6.0
 
@@ -226,7 +237,7 @@ flutter test --concurrency=1
 flutter analyze
 ```
 
-v1.6.0 passed **980 tests**, including launcher masks, backup round trips, migrations,
+v1.7.2 passed **996 tests**, including launcher masks, backup round trips, migrations,
 storage, units, theme persistence, contrast, navigation and new screen flows.
 Analysis has no errors or warnings; two pre-existing test information notices
 remain. Release-version checks also run before publication.

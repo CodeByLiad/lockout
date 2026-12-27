@@ -1,17 +1,7 @@
 {
-  "kind": "Actual installed Android app captures of v1.6.0 (release APK), not generated mockups",
+  "kind": "Actual installed Android app captures of v1.7.2 (release APK), not generated mockups",
   "transformation": "Exact pixel crop only: Android status bar and system navigation bar removed, app navigation kept. No retouching.",
   "devices": {
-    "pixel": {
-      "model": "Pixel 10 Pro",
-      "size": [
-        1080,
-        2410
-      ],
-      "cropTop": 172,
-      "cropBottom": 63,
-      "note": "the owner's phone and data"
-    },
     "emulator": {
       "model": "lockout_qa API 36 emulator",
       "size": [
@@ -20,17 +10,17 @@
       ],
       "cropTop": 128,
       "cropBottom": 63,
-      "note": "fresh install with sample profile 'Alex'"
+      "note": "fresh install with sample profile 'Alex', the Push / Pull / Legs template and one saved Pull workout"
     }
   },
   "screens": [
     {
       "file": "builder.png",
-      "device": "pixel"
+      "device": "emulator"
     },
     {
       "file": "food.png",
-      "device": "pixel"
+      "device": "emulator"
     },
     {
       "file": "onboarding-activity.png",
@@ -50,31 +40,31 @@
     },
     {
       "file": "player.png",
-      "device": "pixel"
+      "device": "emulator"
     },
     {
       "file": "progress.png",
-      "device": "pixel"
+      "device": "emulator"
     },
     {
       "file": "settings.png",
-      "device": "pixel"
-    },
-    {
-      "file": "today-dark.png",
-      "device": "pixel"
+      "device": "emulator"
     },
     {
       "file": "today.png",
-      "device": "pixel"
+      "device": "emulator"
     },
     {
-      "file": "training-dark.png",
-      "device": "pixel"
+      "file": "today-dark.png",
+      "device": "emulator"
     },
     {
       "file": "training.png",
-      "device": "pixel"
+      "device": "emulator"
+    },
+    {
+      "file": "training-dark.png",
+      "device": "emulator"
     },
     {
       "file": "welcome.png",

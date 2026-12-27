@@ -47,7 +47,7 @@ class PvCard extends StatelessWidget {
 
 enum PvTileTone { yellow, peach, blue, lilac }
 
-/// Neutral tile one step above the card, radius 24, no shadow or border.
+/// Neutral tile, radius 24, 1dp hairline border, no shadow.
 class PvTile extends StatelessWidget {
   const PvTile({
     super.key,
@@ -77,6 +77,7 @@ class PvTile extends StatelessWidget {
       color: fill,
       radius: radius,
       shadow: null,
+      border: c.hairline,
       padding: padding,
       onTap: onTap,
       child: DefaultTextStyle.merge(

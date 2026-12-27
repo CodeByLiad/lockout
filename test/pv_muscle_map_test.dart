@@ -31,14 +31,22 @@ void main() {
     expect(find.bySemanticsLabel('Chest highlighted'), findsOneWidget);
   });
 
-  testWidgets('cover shows the drawing for a mapped exercise', (t) async {
+  testWidgets('cover shows the 3D clip first frame when there is one', (t) async {
     await t.pumpWidget(host(const PvExerciseCover(exerciseName: 'Incline Dumbbell Press')));
     final img = t.widget<Image>(find.byType(Image));
-    expect((img.image as AssetImage).assetName, 'assets/exercises/0080-start.png');
+    expect(
+      (img.image as ResizeImage).imageProvider,
+      isA<AssetImage>().having((a) => a.assetName, 'assetName',
+          'assets/exercises/3d/dumbbell-incline-bench-press.webp'),
+    );
+    expect(
+      find.ancestor(of: find.byType(Image), matching: find.byType(TickerMode)),
+      findsWidgets,
+    );
   });
 
   testWidgets('cover falls back to the muscle map', (t) async {
-    await t.pumpWidget(host(const PvExerciseCover(exerciseName: 'Dead Bug')));
+    await t.pumpWidget(host(const PvExerciseCover(exerciseName: 'Made Up Move')));
     expect(find.byType(Image), findsNothing);
     expect(find.byType(PvMuscleMap), findsOneWidget);
   });
