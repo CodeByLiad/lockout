@@ -46,6 +46,7 @@ class PvNavBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.card,
           borderRadius: BorderRadius.circular(34),
+          border: Border.all(color: c.hairline),
           boxShadow: [
             for (final s in c.shadow)
               BoxShadow(

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/lockout_colors.dart';
 
-/// White (dark-theme: card) surface, radius 28, soft shadow.
+/// Card surface, radius 28, 1dp hairline border, no shadow.
 class PvCard extends StatelessWidget {
   const PvCard({
     super.key,
@@ -28,6 +28,7 @@ class PvCard extends StatelessWidget {
       color: color ?? c.card,
       radius: radius,
       shadow: c.shadow,
+      border: c.hairline,
       padding: padding,
       onTap: onTap,
       child: child,
@@ -46,7 +47,7 @@ class PvCard extends StatelessWidget {
 
 enum PvTileTone { yellow, peach, blue, lilac }
 
-/// Pastel tile, radius 24, no shadow.
+/// Neutral tile one step above the card, radius 24, no shadow or border.
 class PvTile extends StatelessWidget {
   const PvTile({
     super.key,
@@ -94,6 +95,7 @@ Widget pvSurface({
   required Color color,
   required double radius,
   required List<BoxShadow>? shadow,
+  Color? border,
   required EdgeInsetsGeometry padding,
   required VoidCallback? onTap,
   required Widget child,
@@ -115,6 +117,7 @@ Widget pvSurface({
       color: color,
       borderRadius: borderRadius,
       boxShadow: shadow,
+      border: border == null ? null : Border.all(color: border, width: 1),
     ),
     child: inner,
   );

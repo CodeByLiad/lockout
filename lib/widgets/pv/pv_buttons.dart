@@ -39,7 +39,8 @@ class PvPillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = LockoutColors.of(context);
     final (Color fill, Color fg, BorderSide side) = switch (tone) {
-      PvPillTone.ink => (c.ink, c.card, BorderSide.none),
+      // 60-30-10: the filled pill is the accent's job; `ink` is kept as a name.
+      PvPillTone.ink => (c.primary, c.onPrimary, BorderSide.none),
       PvPillTone.primary => (c.primary, c.onPrimary, BorderSide.none),
       PvPillTone.outline => (
           c.card.withValues(alpha: 0),

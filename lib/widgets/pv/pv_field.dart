@@ -16,7 +16,7 @@ enum PvFieldStyle {
   tile,
 }
 
-/// Label-above filled text field: card fill, soft shadow, no border.
+/// Label-above filled text field: card fill, 1dp muted border, no shadow.
 class PvField extends StatelessWidget {
   const PvField({
     super.key,
@@ -60,6 +60,8 @@ class PvField extends StatelessWidget {
           color: c.card,
           borderRadius: BorderRadius.circular(22),
           boxShadow: c.shadow,
+          // Input borders meet the 3:1 non-text contrast floor.
+          border: Border.all(color: c.muted.withValues(alpha: .6)),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -124,6 +126,7 @@ class PvField extends StatelessWidget {
             color: c.card,
             borderRadius: BorderRadius.circular(large ? 20 : 18),
             boxShadow: c.shadow,
+            border: Border.all(color: c.muted.withValues(alpha: .6)),
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: large ? 58 : 54),

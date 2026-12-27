@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'dart:ui' as ui;
 import 'package:intl/intl.dart' show NumberFormat;
 import '../services/display_units.dart';
 
@@ -1441,8 +1440,7 @@ class TodayTabState extends State<TodayTab> {
                 Expanded(
                   child: Text(
                     label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                     style: text.labelMedium?.copyWith(
                       color: c.onTile,
                       fontSize: 13,
@@ -1463,16 +1461,20 @@ class TodayTabState extends State<TodayTab> {
               ],
             ),
             const SizedBox(height: 14),
-            Text.rich(
-              TextSpan(
-                text: value,
-                children: [
-                  if (unit.isNotEmpty) TextSpan(text: ' $unit', style: unitStyle),
-                ],
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(
+                  text: value,
+                  children: [
+                    if (unit.isNotEmpty)
+                      TextSpan(text: ' $unit', style: unitStyle),
+                  ],
+                ),
+                maxLines: 1,
+                style: valueStyle,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: valueStyle,
             ),
             if (caption.isNotEmpty)
               Text(
@@ -2047,27 +2049,6 @@ class TodayTabState extends State<TodayTab> {
         color: c.ink,
         child: Stack(
           children: [
-            Positioned(
-              right: -40,
-              top: -50,
-              width: 170,
-              height: 170,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        Color.lerp(c.glowStart, c.glowMid, .25)!,
-                        c.glowEnd.withValues(alpha: .5),
-                        c.glowEnd.withValues(alpha: 0),
-                      ],
-                      stops: const [0, .45, .7],
-                    ),
-                  ),
-                ),
-              ),
-            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
@@ -2690,35 +2671,5 @@ class _HeroGlow extends StatelessWidget {
   final bool dark;
 
   @override
-  Widget build(BuildContext context) {
-    final c = LockoutColors.of(context);
-    return IgnorePointer(
-      child: ExcludeSemantics(
-        child: ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: ClipOval(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, .2),
-                  // Farthest corner from (140, 144) is ~200.8dp; Flutter's
-                  // radius is a fraction of the shortest side (240dp).
-                  radius: 200.8 / 240,
-                  colors: [
-                    c.glowStart,
-                    c.glowMid,
-                    c.glowEnd.withValues(alpha: dark ? .6 : .75),
-                    c.glowEnd.withValues(alpha: 0),
-                  ],
-                  stops: dark
-                      ? const [0, .30, .60, .78]
-                      : const [0, .32, .62, .78],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

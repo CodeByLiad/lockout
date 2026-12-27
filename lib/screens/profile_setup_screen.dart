@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/backup_service.dart';
@@ -1324,17 +1323,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     );
   }
 
-  /// Floating white tile shadow, `rgba(60,40,120,.25)`.
-  List<BoxShadow> _liftShadow(double blur, double dy) {
-    final c = LockoutColors.of(context);
-    return [
-      BoxShadow(
-        color: Color.lerp(c.ink, c.glowEnd, .3)!.withValues(alpha: .25),
-        blurRadius: blur,
-        offset: Offset(0, dy),
-      ),
-    ];
-  }
+  /// Layers are separated by luminance and a hairline, not by shadows.
+  List<BoxShadow> _liftShadow(double blur, double dy) => const [];
 
   Widget _welcomePage() {
     final c = LockoutColors.of(context);
@@ -1849,29 +1839,5 @@ class _SunsetBlob extends StatelessWidget {
   final double midAlpha;
 
   @override
-  Widget build(BuildContext context) {
-    final c = LockoutColors.of(context);
-    return IgnorePointer(
-      child: ExcludeSemantics(
-        child: ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: center,
-                radius: radius,
-                colors: [
-                  c.glowStart,
-                  c.glowMid,
-                  c.glowEnd.withValues(alpha: midAlpha),
-                  c.glowEnd.withValues(alpha: 0),
-                ],
-                stops: stops,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

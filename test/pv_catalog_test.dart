@@ -56,10 +56,10 @@ void main() {
     expect(sel, 'dark');
   });
 
-  testWidgets('PvSunsetGlow is invisible to semantics and taps', (t) async {
+  testWidgets('PvSunsetGlow paints nothing (60-30-10: no decorative glow)', (t) async {
     await t.pumpWidget(host(const SizedBox(width: 200, height: 200,
         child: PvSunsetGlow(size: Size(200, 200)))));
     expect(find.descendant(of: find.byType(PvSunsetGlow),
-        matching: find.byType(IgnorePointer)), findsWidgets);
+        matching: find.byType(DecoratedBox)), findsNothing);
   });
 }

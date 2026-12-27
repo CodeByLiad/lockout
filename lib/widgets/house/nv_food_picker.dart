@@ -130,9 +130,8 @@ class _NvFoodCatalogState extends State<NvFoodCatalog> {
                         return NvListItem(
                           leading: NvIconBadge(
                             icon: Icons.restaurant_rounded,
-                            shape:
-                                LockoutShape.values[[14, 8, 11, 6, 9][i % 5]],
-                            tone: NvTone.values[i % 3],
+                            shape: LockoutShape.values[14],
+                            tone: NvTone.values[0],
                           ),
                           title: f.name,
                           supporting:

@@ -27,9 +27,13 @@ class PvSunsetGlow extends StatelessWidget {
   final Offset offset;
 
   static const _center = Alignment(0, .2);
+  static const _paints = false;
 
   @override
   Widget build(BuildContext context) {
+    // 60-30-10: no decorative glow. The widget stays so call sites keep their
+    // layout; it paints nothing.
+    if (!_paints) return const SizedBox.shrink();
     final c = LockoutColors.of(context);
     // CSS `circle` defaults to farthest-corner; Flutter radii are a fraction
     // of the shortest side.
